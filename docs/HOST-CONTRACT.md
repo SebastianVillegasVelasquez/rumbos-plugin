@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.11**: everything from v5 to v5.10 is unchanged
-and v5.11 only adds to it.
+against this document. This is **contract v5.12**: everything from v5 to v5.11 is unchanged
+and v5.12 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -43,7 +43,7 @@ would follow.
 | host to app | `rumbos:host-activities` | `items` or `error` | **v5.11.** The answer to `request-activities`. Never sent unasked. |
 | host to app | `rumbos:host-activity-opened` | `cmid` | **v5.11.** The activity is on screen in the overlay. |
 | host to app | `rumbos:host-activity-open-failed` | `cmid`, `reason` | **v5.11.** It could not be opened. |
-| host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape or the page). |
+| host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape, the SCORM exit or the page). **v5.12:** sent exactly once per open and for every open, with the `cmid` it opened with. See [Reliable `activity-closed`](#reliable-activity-closed-v512). |
 
 ### Moodle activities in a flow (v5.11)
 
@@ -87,6 +87,26 @@ The names follow the existing `rumbos:` family (`activity-open`, `host-activity-
   `activity-closed` follow.
 - **Viewing completion is Moodle's own**: the overlay loads the activity's view page, which records the view. This feature
   writes no completion.
+
+### Reliable `activity-closed` (v5.12)
+
+The host keeps one record of "an activity is open in the overlay": the `cmid` it was opened with
+(`amd/src/activity_session.js`). Every way out (Back, Escape, a SCORM exit, the package leaving for the course page)
+ends in one close that takes the id out of the record once.
+
+- **Exactly once per open**, with the same `cmid` as the open. A second way out of the same open sends nothing.
+- **For every open, not only a flow step's.** An activity opened from the map (`rumbos:open-activity`) now also gets
+  `host-activity-opened` after `host-overlay { open: true }` and `host-activity-closed` after `host-overlay { open: false }`.
+  Before, only `activity-open` opens did. An app that ignores the messages it did not ask for is unaffected; an app that
+  assumes `activity-opened` follows only its own `activity-open` must stop assuming it.
+- **Order on close:** the refreshed state, then `host-overlay { open: false }`, then `host-activity-closed`. The wait for the
+  refreshed state is now limited to 5 seconds: if the read is slow or fails, the two messages are sent anyway.
+- **The host page going away** (navigation, reload, closing the tab) sends nothing: the app is gone with it. A new page
+  starts with no activity open.
+- **The app should still read the closing state after `activity-closed`**, not trust that Moodle's completion is already
+  what it will be: Moodle updates completion inside the request that saves the track (see the audit in DECISIONS.md), but
+  a package that commits late, an overdue quiz attempt and the like change it afterwards.
+- No address travels in the message; nothing else changed on the wire. `v` stays 1.
 
 #### PDF file resource: display modes inside the overlay
 

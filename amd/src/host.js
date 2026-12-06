@@ -34,6 +34,7 @@ import ActivityPopup from 'format_rumbos/popup';
 import TutorOverlay from 'format_rumbos/tutor';
 import {createPoller} from 'format_rumbos/poller';
 import {createRefresher} from 'format_rumbos/refresher';
+import {createActivitySession, finishActivityClose} from 'format_rumbos/activity_session';
 import {exitScorm} from 'format_rumbos/safe_exit';
 import {createStatsGate, statsErrorKind} from 'format_rumbos/stats_gate';
 import {createFlight, createSerialQueue} from 'format_rumbos/flow_calls';
@@ -152,8 +153,8 @@ class RumbosHost {
         this.popupPending = false;
         this.openModname = '';
         this.closing = false;
-        // The activity of a flow step the popup shows right now (contract v5.11), or null.
-        this.flowActivity = null;
+        // The one record of which activity is open in the overlay, whoever opened it (contract v5.12).
+        this.activity = createActivitySession();
 
         this.state = null;
         this.degraded = false;
@@ -574,13 +575,8 @@ class RumbosHost {
         if (this.popup?.isOpen || this.popupPending || this.tutor?.isOpen) {
             return;
         }
-        this.flowActivity = cmid;
-        const shown = await this.openPopup({url, title: String(reply.title ?? ''), modname: String(reply.modname ?? ''), cmid});
-        if (shown) {
-            this.send(hostActivityOpened(cmid));
-        } else if (this.flowActivity === cmid) {
-            this.flowActivity = null;
-        }
+        // The overlay records the activity and tells the app it opened (see showPopup), as for a map click.
+        await this.openPopup({url, title: String(reply.title ?? ''), modname: String(reply.modname ?? ''), cmid});
     }
 
     /**
@@ -770,9 +766,9 @@ class RumbosHost {
     /**
      * Shows the popup and tells the app an overlay is above it.
      *
-     * @param {{url: string, title: string, modname: string}} target
+     * @param {{url: string, title: string, modname: string, cmid: number}} target
      */
-    showPopup({url, title, modname}) {
+    showPopup({url, title, modname, cmid}) {
         // Anything outside the element that is in the browser's full screen is not shown, so the popup goes
         // inside it. Opening an activity then does not end the full screen, and neither does closing it.
         const inNativeFullscreen = document.fullscreenElement && document.fullscreenElement === this.frameWrap;
@@ -781,6 +777,10 @@ class RumbosHost {
             headerSelector: inNativeFullscreen ? '' : this.popupHeaderSelector,
         });
         this.send(hostOverlay(true));
+        // The same record serves the app's message and, later, the close: the id it opened with is the id it closes with.
+        if (this.activity.begin(cmid)) {
+            this.send(hostActivityOpened(cmid));
+        }
         if (this.pollModules.includes(modname)) {
             // A package reporting inside its own frame loads no page, so nothing else would notice it.
             this.poller.start();
@@ -857,8 +857,7 @@ class RumbosHost {
             return;
         }
         this.popup.close();
-        const flowActivity = this.flowActivity;
-        this.flowActivity = null;
+        const cmid = this.activity.end();
         if (this.popupSession) {
             Ajax.call([{methodname: 'format_rumbos_end_popup_session', args: {}}])[0]
                 .catch((error) => Log.debug(`format_rumbos/host: ${error?.message ?? error}`));
@@ -866,30 +865,29 @@ class RumbosHost {
         this.poller.stop();
         // Nothing is read on a timer while no overlay is open; the close has its own read below.
         this.refresher.cancel();
-        this.finishClose(this.overlayToken, flowActivity);
+        this.finishClose(this.overlayToken, cmid);
     }
 
     /**
-     * After closing: the refreshed state first, then the end of the overlay.
+     * After closing: the refreshed state first (for a limited time), then the end of the overlay, then the message
+     * that the activity closed, once and with the id it opened with (contract v5.12).
      *
      * @param {number} token Which popup was closed.
-     * @param {?number} flowActivity The activity of a flow step the popup showed, to tell the app it closed.
+     * @param {?number} cmid The activity the popup showed, to tell the app it closed.
      * @returns {Promise}
      */
-    async finishClose(token, flowActivity = null) {
-        try {
+    finishClose(token, cmid = null) {
+        return finishActivityClose({
+            cmid,
             // Not a read that began before the close: the last page of the activity may have changed it.
-            this.pushState(await this.refresher.flush());
-        } catch (error) {
-            Log.debug(`format_rumbos/host: ${error?.message ?? error}`);
-        }
-        // Another popup may have been opened while the state was loading: that one owns the overlay flag.
-        if (token === this.overlayToken) {
-            this.send(hostOverlay(false));
-        }
-        if (flowActivity !== null) {
-            this.send(hostActivityClosed(flowActivity));
-        }
+            refresh: () => this.refresher.flush(),
+            onState: (state) => this.pushState(state),
+            // Another popup may have been opened while the state was loading: that one owns the overlay flag.
+            stillCurrent: () => token === this.overlayToken,
+            overlayClosed: () => this.send(hostOverlay(false)),
+            activityClosed: (id) => this.send(hostActivityClosed(id)),
+            log: (text) => Log.debug(`format_rumbos/host: ${text}`),
+        });
     }
 
     /**
