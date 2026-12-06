@@ -408,3 +408,32 @@ with its definition's: the hash already says which exam it is, and the service's
 64 KB cap and the written-text switch are enforced by the service; the plugin trusts the statement's flags and refuses
 text on a record that says none travelled.
 
+### D50. `activity-closed` comes from one record of the open activity, for every open
+
+Audit of this repository (before the change): `rumbos:host-activity-closed` was sent only for a flow step's
+`activity-open` (`flowActivity` in `host.js`), after an unbounded wait for the state read, and never for an activity
+opened from the map. It was sent on Back, Escape, the SCORM exit and the package leaving for the course page, because
+they all end in `closePopup()`, which is guarded by `popup.isOpen`. The host page going away needs no message.
+
+Decisions: (1) one record of the open `cmid`, `activity_session.js`, set when the popup is shown and emptied once by the
+close; (2) the opened and closed messages are sent for map opens too, because those are most of the opens and the
+closing-eligibility read depends on knowing that an activity ended, not on how it was opened. This changes what an app
+may assume (`activity-opened` without its own `activity-open`), so it is reported to the app's owner as a contract
+delta, not hidden; (3) the wait for the refreshed state is limited to 5 seconds and its failure is only logged, the two
+messages still go. The record is the "an activity is open" source that the focus-mode work (C5) should read; that work is
+not in this repository yet.
+
+### D51. No completion observer in the plugin (Part 2 skipped)
+
+`\core\event\course_module_completion_updated` would let the plugin tell the backend to drop a student's cached
+snapshot. Not built, because: the backend has no endpoint that takes such a message, and its cache is a per-worker
+in-process snapshot (TTL 15 s, at least 5 s between forced reads, `app/closing/providers.py`), so a message reaches one
+worker of several and cannot be relied on; the forced read after `activity-closed` already bypasses the TTL; the worst
+staleness without it is the 15 s TTL; and an observer is a second path that runs on every completion change in every
+course on the site, with an outbound HTTP call inside the request that saves the student's track. The cost is on every
+request, the gain is at most seconds. Correctness must not depend on it and does not. Moodle itself: `mod_scorm` saves
+a track and runs `scorm_update_grades()` then `completion_info::update_state()` inside the same request
+(`mod/scorm/locallib.php` `scorm_insert_track`, `lib.php` `scorm_set_completion`), which writes
+`course_modules_completion` and triggers the event, so there is no scheduled-task lag on the Moodle side (Moodle 5.2.4
+dev source). The lag that exists is before that: the package only commits when it calls Commit or Finish, which is what
+`safe_exit.js` forces on Back.

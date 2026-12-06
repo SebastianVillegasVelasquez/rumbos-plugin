@@ -698,3 +698,25 @@ service, its outbox worker (so its ordering and backoff are not covered), its pr
   hidden quizzes in course 8 and their attempts remain. **The definitions and quizzes of the four real forms hold their
   answer keys** in that local database.
 
+
+## `activity-closed` and the fresh completion read (staging, contract v5.12)
+
+Not run yet: it needs staging, a test student and the Rumbos app that listens to the messages. Needs a course with one
+SCORM that tracks completion and one page or PDF resource that tracks "view", and a test student (not a real one).
+
+1. Sign in as the test student and open the map with the browser console open on the **host page** (not the iframe).
+   Paste `window.addEventListener('message', (e) => e.data?.type?.startsWith('rumbos:host-') && console.log(e.data.type, e.data.cmid ?? e.data.open))`.
+2. Open the resource from the map. Expect, in order: `rumbos:host-overlay true`, `rumbos:host-activity-opened <cmid>`.
+3. Close it with the Back button. Expect `rumbos:host-overlay false` then `rumbos:host-activity-closed <same cmid>`, **once**.
+4. Repeat opening and closing with Escape, and with the resource's own "Back to course" link: each close gives exactly one
+   `closed` with the same cmid.
+5. Open the SCORM, finish it inside the package (or make it report completed), then press Back. Expect one `closed`, and
+   the Back must not be slower than about 5 s even when the Moodle call is slow (throttle the network to "Slow 3G" in the
+   browser's tools to see the limit).
+6. If the app opens an activity of a flow step, do the same: `opened`, one `closed`.
+7. In the Rumbos service, right after the `closed` of step 5, ask for the closing state with a fresh read. Expect the SCORM
+   counted as complete in `remaining_count` (it was read from Moodle just now, bypassing the 15 s cache, but not more often
+   than every 5 s per student); without a fresh read, within 15 s (`CLOSING_COMPLETION_TTL_SECONDS`).
+8. Reload the page with an activity open: nothing is sent and the new page starts with no activity open.
+
+Write down what each step showed, with the time of the SCORM's last commit and of the first read that counted it.
