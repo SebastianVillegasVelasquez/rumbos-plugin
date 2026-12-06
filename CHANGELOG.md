@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Not released: there is no tag after `v0.2.0`, and everything under this heading, host contract v5.12 included, is only in
+Not released: there is no tag after `v0.2.0`, and everything under this heading, host contract v5.13 included, is only in
 the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it needs is in
 [docs/RELEASE.md](docs/RELEASE.md#releasing-what-is-unreleased-now).
 
@@ -15,6 +15,13 @@ the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it
 
 ### Fixed
 
+- **The Rumbos map no longer shows over an open activity on a phone (host contract v5.13).** Reported: on a phone, after
+  a pinch zoom inside a SCORM, the map showed through. Measured: the activity dialog was sized to the visual viewport,
+  which halves under a 2x zoom, so it ended half way down the window and the map, still drawn and running, showed
+  below it. The dialog is now as tall as the window while the page is zoomed. And the map is taken out of the layout
+  (and made inert) while an activity is open, so no change of the viewport can show it; the app is told to stop what it
+  runs (`rumbos:host-suspend`) and to start again (`rumbos:host-resume`). Android Back closes the activity, and a watchdog
+  makes sure the map cannot stay out with no activity open. See `docs/HOST-CONTRACT.md` ("Focus mode").
 - **`rumbos:host-activity-closed` is reliable (host contract v5.12).** It is sent exactly once per open, with the `cmid`
   the activity opened with, on every way out of the overlay, and also for an activity opened from the map (it was only
   sent for a flow step's). The wait for the refreshed state before it is limited to 5 seconds, so a slow or failed read
