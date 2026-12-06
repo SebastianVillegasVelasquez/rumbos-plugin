@@ -720,3 +720,34 @@ SCORM that tracks completion and one page or PDF resource that tracks "view", an
 8. Reload the page with an activity open: nothing is sent and the new page starts with no activity open.
 
 Write down what each step showed, with the time of the SCORM's last commit and of the first read that counted it.
+
+## Focus mode on a real phone (host contract v5.13)
+
+Not run yet: it needs a phone and a staging course with a SCORM that tracks completion and the Rumbos app that handles
+`host-suspend` and `host-resume`. Playwright covers Chromium and WebKit with emulation (`pnpm test:browser`), but WebKit
+cannot be pinch-zoomed from a test, and an emulated keyboard is only a smaller window, so this checklist is the proof for
+iOS Safari and Android Chrome. Use a test student. Write down the device, the browser version and what each step showed.
+
+For each of **iOS Safari** and **Android Chrome**:
+
+1. Open the course page and the map. Move or select something on the map, and note the zoom and the selected level.
+2. Tap a SCORM from the map. Expect the activity full screen with the "Back to the map" bar, and **no part of the map**
+   anywhere, also at the edges and under the bar.
+3. **Pinch-zoom hard** inside the activity (to the maximum), then drag the zoomed view to every edge, top and bottom
+   included. The map must never show. This is the exact report. Zoom out again.
+4. **Rotate** to landscape and back, with the activity open. The map must not show during or after the turn.
+5. **Open the keyboard** (tap a text field in the activity, if it has one), then close it. The map must not show, and the
+   bottom of the activity must not stay under the keyboard.
+6. On Android, **press Back**: first it goes back through the pages you visited in the activity, then it closes the
+   activity and shows the map. On iOS use the "Back to the map" button (Safari has no Back button gesture inside a page
+   the same way; if the swipe-back gesture closes the activity too, note it).
+7. Close with **"Back to the map"**. Expect the map exactly as in step 1: same position, selection and zoom, and
+   animating again (the app resumed).
+8. Open the SCORM again and finish it inside the package (or press its exit). Expect the map back, the same way.
+9. Open the SCORM and **reload the page** in the middle. Expect the map, with no leftover dialog; note whether Back then
+   needs an extra press (the history entry of the activity is kept by a reload).
+10. Open the SCORM, **switch to another app and come back**, and also lock and unlock the phone. Expect the activity
+    still open, or the map if it was closed; never a blank screen.
+11. Open the SCORM with the connection throttled or off (an activity that does not load): after at most a minute the map
+    returns with the message "The activity did not load".
+12. In the browser's developer tools (remote debugging) look at the host page's console: no errors from `format_rumbos`.

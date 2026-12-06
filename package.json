@@ -1,13 +1,17 @@
 {
   "name": "moodle-format_rumbos",
   "private": true,
-  "description": "Development tooling for the Moodle course format plugin format_rumbos (no runtime dependencies).",
+  "description": "Development tooling for the Moodle course format plugin format_rumbos (no runtime dependencies; Playwright is only for the browser tests).",
   "license": "GPL-3.0-or-later",
   "packageManager": "pnpm@12.11.2",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test tests/js/*.test.mjs"
+    "test": "node --test tests/js/*.test.mjs",
+    "test:browser": "playwright test --config tests/browser/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0"
   }
 }

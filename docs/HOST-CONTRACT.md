@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.12**: everything from v5 to v5.11 is unchanged
-and v5.12 only adds to it.
+against this document. This is **contract v5.13**: everything from v5 to v5.12 is unchanged
+and v5.13 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -43,6 +43,8 @@ would follow.
 | host to app | `rumbos:host-activities` | `items` or `error` | **v5.11.** The answer to `request-activities`. Never sent unasked. |
 | host to app | `rumbos:host-activity-opened` | `cmid` | **v5.11.** The activity is on screen in the overlay. |
 | host to app | `rumbos:host-activity-open-failed` | `cmid`, `reason` | **v5.11.** It could not be opened. |
+| host to app | `rumbos:host-suspend` | `reason` | **v5.13.** The host took the app off the screen (an activity is open): stop the render loop, timers, animations, music and video and free what is heavy. `reason` is `"activity"`. Informational: the host does not wait. See [Focus mode](#focus-mode-v513). |
+| host to app | `rumbos:host-resume` | | **v5.13.** The app is on the screen again: start what was stopped and keep the view. |
 | host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape, the SCORM exit or the page). **v5.12:** sent exactly once per open and for every open, with the `cmid` it opened with. See [Reliable `activity-closed`](#reliable-activity-closed-v512). |
 
 ### Moodle activities in a flow (v5.11)
@@ -87,6 +89,43 @@ The names follow the existing `rumbos:` family (`activity-open`, `host-activity-
   `activity-closed` follow.
 - **Viewing completion is Moodle's own**: the overlay loads the activity's view page, which records the view. This feature
   writes no completion.
+
+### Focus mode (v5.13)
+
+While an activity is open the host takes the app's iframe **out of the layout** by itself (`display: none`, plus `inert`
+and `aria-hidden`), and does not wait for the app. A layer on top is not enough: a pinch zoom, a rotation, the keyboard
+or the address bar change what the visible viewport covers, and under a layer the app keeps drawing and listening. The
+iframe is **not removed from the document and not moved**, so it is not reloaded: the app's JavaScript state is kept.
+
+```
+host -> app: { type: "rumbos:host-overlay", v: 1, open: true }
+host -> app: { type: "rumbos:host-activity-opened", v: 1, cmid: 41 }
+host -> app: { type: "rumbos:host-suspend", v: 1, reason: "activity" }
+   ... the student works in the activity; the host may still send host-state ...
+host -> app: { type: "rumbos:host-state", v: 1, ... }                  // the refreshed state
+host -> app: { type: "rumbos:host-overlay", v: 1, open: false }
+host -> app: { type: "rumbos:host-activity-closed", v: 1, cmid: 41 }
+host -> app: { type: "rumbos:host-resume", v: 1 }                      // last
+```
+
+- **`capabilities.suspend`** is announced to everyone (`true`; an absent key means off).
+- **Exactly one `suspend` and one `resume` per stretch with an activity open**, also when a second activity opens while the
+  first one is still closing (the app stays suspended and is resumed once, at the end). `resume` always follows
+  `activity-closed`, which follows `overlay: false`.
+- **What the app should do on `suspend`:** stop its render loop (`requestAnimationFrame`), timers, animations, music and
+  video, release GPU memory it can recreate, and **ignore `resize`**: with the iframe out of the layout its window is
+  0 x 0, and a resize to that must not change the view. **On `resume`:** restart them, measure again, and keep the view
+  (position, selection, zoom) it had. Messages from the host still arrive while suspended and must be stored, not drawn.
+- **The host never waits for the app**: the map is out of the layout the moment the activity opens, and it comes back
+  when the host has finished closing (after the refreshed state, at most 5 seconds), whatever the app does.
+- **Every way out brings the map back**: the close button, Escape, the browser's Back (the host adds one history entry
+  when it opens an activity and handles `popstate`), the activity finishing or leaving for the course page, the page
+  being hidden, a return to the tab, an activity that does not load in 60 seconds, and a watchdog that restores the map
+  if it ever stays out with no activity open.
+- **Pinch zoom inside the activity stays allowed.** The host never sets `maximum-scale` or `user-scalable`.
+- **A map that is full screen** is unaffected: the full-screen state is the app's frame and the exit control, and the
+  activity dialog is over both.
+- No address travels in these messages. `v` stays 1.
 
 ### Reliable `activity-closed` (v5.12)
 

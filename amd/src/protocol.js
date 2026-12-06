@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Pure helpers for the host <-> Rumbos app postMessage protocol (contract v5, up to v5.12).
+ * Pure helpers for the host <-> Rumbos app postMessage protocol (contract v5, up to v5.13).
  *
  * Nothing here touches the DOM or Moodle APIs, so it can be unit tested with
  * plain Node (see tests/js).
@@ -57,6 +57,8 @@ export const MESSAGE = {
     HOST_ACTIVITY_OPENED: 'rumbos:host-activity-opened',
     HOST_ACTIVITY_OPEN_FAILED: 'rumbos:host-activity-open-failed',
     HOST_ACTIVITY_CLOSED: 'rumbos:host-activity-closed',
+    HOST_SUSPEND: 'rumbos:host-suspend',
+    HOST_RESUME: 'rumbos:host-resume',
 };
 
 /**
@@ -495,6 +497,29 @@ export const hostActivityOpenFailed = (cmid, reason) => ({
  */
 export const hostActivityClosed = (cmid) => ({type: MESSAGE.HOST_ACTIVITY_CLOSED, v: PROTOCOL_VERSION, cmid});
 
+/** Why the host suspends the app (contract v5.13). Only one reason exists; a new one is a contract change. */
+export const SUSPEND_REASONS = ['activity'];
+
+/**
+ * The message that tells the app the host took it off the screen, so it can stop its render loop, timers, animations,
+ * music and video and free what it holds (contract v5.13). Informational: the host does not wait for an answer.
+ *
+ * @param {string} reason One of SUSPEND_REASONS.
+ * @returns {Object}
+ */
+export const hostSuspend = (reason = 'activity') => ({
+    type: MESSAGE.HOST_SUSPEND,
+    v: PROTOCOL_VERSION,
+    reason: SUSPEND_REASONS.includes(reason) ? reason : 'activity',
+});
+
+/**
+ * The message that tells the app it is on the screen again (contract v5.13): start what was stopped, keep the view.
+ *
+ * @returns {Object}
+ */
+export const hostResume = () => ({type: MESSAGE.HOST_RESUME, v: PROTOCOL_VERSION});
+
 /**
  * What the host can do for the app, for host-init (contract v5.10 and v5.11): only the features that are on.
  *
@@ -505,6 +530,7 @@ export const hostCapabilities = ({tutor, canEdit}) => ({
     ...(tutor ? {tutor: true} : {}),
     ...(canEdit ? {activities: true} : {}),
     activity: true,
+    suspend: true,
 });
 
 /**

@@ -83,6 +83,16 @@
 }
 
 /*
+ * Focus mode (contract v5.13): while an activity is open the host takes the map's frame out of the layout. This is
+ * not a lower z-index or a lower opacity: nothing is drawn and nothing can be touched, so no change of the visible
+ * viewport (pinch zoom, rotation, the keyboard, the address bar) can show it. The frame is not removed from the
+ * document, so the app keeps its state. The attribute is set by focus.js, which also makes the frame inert.
+ */
+.format-rumbos-frame[data-rumbos-focus="activity"] {
+    display: none;
+}
+
+/*
  * Core limits every course page to a narrow column: course/view.php adds the body class "limitedwidth", which
  * the Boost theme turns into a max-width of 830px on the main area. A map needs the room, so on Rumbos courses
  * the main area takes the width the drawers leave. The rule names Boost's own selector and only removes the
@@ -183,6 +193,19 @@ body.format-rumbos-fullscreen-open {
     }
 }
 
+/*
+ * The host leaves --format-rumbos-popup-height unset while the page is pinch-zoomed (popup.js): the visual viewport
+ * is then smaller than the window, and a layer as small as that would leave the rest of the window uncovered.
+ * Without the variable the popup is as tall as the window, whatever the zoom.
+ */
+@supports (height: 1dvh) {
+    @media (max-width: 767.98px) {
+        .format-rumbos-popup {
+            height: calc(var(--format-rumbos-popup-height, 100dvh) - var(--format-rumbos-popup-top, 0px));
+        }
+    }
+}
+
 .format-rumbos-popup-bar {
     display: flex;
     flex: 0 0 auto;
@@ -217,6 +240,7 @@ body.format-rumbos-fullscreen-open {
 
 body.format-rumbos-popup-open {
     overflow: hidden;
+    overscroll-behavior: none;
 }
 
 /*

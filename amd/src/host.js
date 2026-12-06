@@ -35,6 +35,7 @@ import TutorOverlay from 'format_rumbos/tutor';
 import {createPoller} from 'format_rumbos/poller';
 import {createRefresher} from 'format_rumbos/refresher';
 import {createActivitySession, finishActivityClose} from 'format_rumbos/activity_session';
+import {createFocus} from 'format_rumbos/focus';
 import {exitScorm} from 'format_rumbos/safe_exit';
 import {createStatsGate, statsErrorKind} from 'format_rumbos/stats_gate';
 import {createFlight, createSerialQueue} from 'format_rumbos/flow_calls';
@@ -53,6 +54,8 @@ import {
     hostInit,
     hostLaunch,
     hostOverlay,
+    hostResume,
+    hostSuspend,
     hostQuizResult,
     hostQuizResultError,
     hostStats,
@@ -155,6 +158,8 @@ class RumbosHost {
         this.closing = false;
         // The one record of which activity is open in the overlay, whoever opened it (contract v5.12).
         this.activity = createActivitySession();
+        // The focus mode of the page, made when the frame is found (see start()).
+        this.focus = null;
 
         this.state = null;
         this.degraded = false;
@@ -165,6 +170,7 @@ class RumbosHost {
         this.popup = null;
         this.strings = {
             back: 'Back to the map', frameTitle: '{$a}', settingsBlocked: '', tutorTitle: 'Virtual tutor', tutorClose: 'Close',
+            activityLoadFailed: '',
         };
         this.overlayToken = 0;
         this.lastPushed = '';
@@ -211,6 +217,17 @@ class RumbosHost {
         this.exitButton = this.container.querySelector(SELECTORS.EXIT_FULLSCREEN);
         this.activityList = document.querySelector(SELECTORS.ACTIVITY_LIST);
 
+        // Focus mode (contract v5.13): while an activity is open the map is out of the layout and suspended.
+        this.focus = createFocus({
+            frame: this.frame,
+            onSuspend: () => this.send(hostSuspend('activity')),
+            onResume: () => this.send(hostResume()),
+            onBack: () => this.requestClose('back'),
+            onLoadTimeout: () => this.activityLoadFailed(),
+            isOverlayOpen: () => Boolean(this.popup?.isOpen || this.popupPending),
+            log: (text) => Log.debug(`format_rumbos/host: ${text}`),
+        });
+
         this.setState('waiting');
         getStrings([
             {key: 'backtomap', component: 'format_rumbos'},
@@ -218,8 +235,9 @@ class RumbosHost {
             {key: 'settingsblocked', component: 'format_rumbos'},
             {key: 'tutortitle', component: 'format_rumbos'},
             {key: 'tutorclose', component: 'format_rumbos'},
-        ]).then(([back, frameTitle, settingsBlocked, tutorTitle, tutorClose]) => {
-            this.strings = {back, frameTitle, settingsBlocked, tutorTitle, tutorClose};
+            {key: 'activityloadfailed', component: 'format_rumbos'},
+        ]).then(([back, frameTitle, settingsBlocked, tutorTitle, tutorClose, activityLoadFailed]) => {
+            this.strings = {back, frameTitle, settingsBlocked, tutorTitle, tutorClose, activityLoadFailed};
             return true;
         }).catch(() => false);
         window.addEventListener('message', this.onMessage);
@@ -255,7 +273,7 @@ class RumbosHost {
                 if (popupMessage === POPUP_MESSAGE.ESCAPE) {
                     this.requestClose();
                 } else {
-                    this.closePopup();
+                    this.closePopup('finish');
                 }
                 return;
             }
@@ -773,6 +791,8 @@ class RumbosHost {
         // inside it. Opening an activity then does not end the full screen, and neither does closing it.
         const inNativeFullscreen = document.fullscreenElement && document.fullscreenElement === this.frameWrap;
         this.openModname = modname;
+        // Before the dialog opens, which scrolls the page to the top when it starts below the site header.
+        this.focus?.prepare();
         this.popup.open(url, title, this.frame, inNativeFullscreen ? this.frameWrap : document.body, {
             headerSelector: inNativeFullscreen ? '' : this.popupHeaderSelector,
         });
@@ -781,6 +801,8 @@ class RumbosHost {
         if (this.activity.begin(cmid)) {
             this.send(hostActivityOpened(cmid));
         }
+        // After the messages above, so the app hears the overlay and the activity before it hears that it is suspended.
+        this.focus?.open(cmid);
         if (this.pollModules.includes(modname)) {
             // A package reporting inside its own frame loads no page, so nothing else would notice it.
             this.poller.start();
@@ -807,10 +829,11 @@ class RumbosHost {
      * follows a quiz), so every navigation asks for a refresh; the refresher debounces and spaces them.
      */
     onPopupLoad() {
+        this.focus?.noteLoaded();
         const href = this.popup?.currentHref();
         if (href && isCourseViewUrl(href, {wwwroot: this.wwwroot, courseId: this.courseId})) {
             // "Continue" and "Back to course" end here: the map is already behind the popup.
-            this.closePopup();
+            this.closePopup('finish');
             return;
         }
         this.refresher.schedule();
@@ -822,14 +845,15 @@ class RumbosHost {
      * For a SCORM package the player's adapter is told to store the package's values (see safe_exit.js).
      * Whatever happens, the popup closes: a failure is logged, never shown as a stuck dialog.
      *
+     * @param {string} [reason] Why the activity is left, for the focus mode ("close" or "back").
      * @returns {Promise}
      */
-    async requestClose() {
+    async requestClose(reason = 'close') {
         if (!this.popup?.isOpen || this.closing) {
             return;
         }
         if (!SAFE_EXIT_MODULES.includes(this.openModname)) {
-            this.closePopup();
+            this.closePopup(reason);
             return;
         }
         this.closing = true;
@@ -845,18 +869,32 @@ class RumbosHost {
         this.closing = false;
         // The frame may have left the activity while the commit ran, which already closed the popup.
         if (token === this.overlayToken) {
-            this.closePopup();
+            this.closePopup(reason);
         }
     }
 
     /**
-     * Closes the popup, then gives the app the refreshed state and tells it the overlay is gone.
+     * The activity did not finish loading in time: tell the student and give the map back.
      */
-    closePopup() {
+    activityLoadFailed() {
+        if (this.strings.activityLoadFailed) {
+            addNotification({message: this.strings.activityLoadFailed, type: 'warning'});
+        }
+        this.closePopup('loadfail');
+    }
+
+    /**
+     * Closes the popup, then gives the app the refreshed state and tells it the overlay is gone.
+     *
+     * @param {string} [reason] Why the activity is left, one of the focus mode's exit reasons.
+     */
+    closePopup(reason = 'close') {
         if (!this.popup?.isOpen) {
             return;
         }
         this.popup.close();
+        // The map stays out of the layout until finishClose() ends: never shown stale, never shown half way.
+        this.focus?.exit(reason);
         const cmid = this.activity.end();
         if (this.popupSession) {
             Ajax.call([{methodname: 'format_rumbos_end_popup_session', args: {}}])[0]
@@ -886,6 +924,8 @@ class RumbosHost {
             stillCurrent: () => token === this.overlayToken,
             overlayClosed: () => this.send(hostOverlay(false)),
             activityClosed: (id) => this.send(hostActivityClosed(id)),
+            // Last, whatever went before: the map comes back and the app is told to resume.
+            settled: () => this.focus?.settle(),
             log: (text) => Log.debug(`format_rumbos/host: ${text}`),
         });
     }

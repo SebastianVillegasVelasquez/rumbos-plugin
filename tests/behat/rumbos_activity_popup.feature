@@ -43,7 +43,7 @@ Feature: Activity popups over the Rumbos map
 
   Scenario: Viewing the activity refreshes the state while the popup is still open
     When the Rumbos app asks to open the activity "Page 1"
-    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-state" last
+    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-suspend, rumbos:host-state" last
     And I should see "Page 1" in the ".format-rumbos-popup" "css_element"
 
   Scenario: A module in the polled list keeps the progress current while its popup stays on one page
@@ -60,7 +60,7 @@ Feature: Activity popups over the Rumbos map
     And I wait "3" seconds
     When the activity "Page 2" is completed for "student1" in the background
     And I wait "20" seconds
-    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-state" last
+    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-suspend, rumbos:host-state" last
 
   Scenario: A module outside the polled list is not checked until the popup closes
     Given the following config values are set as admin:
@@ -76,28 +76,28 @@ Feature: Activity popups over the Rumbos map
     And I wait "3" seconds
     When the activity "Page 2" is completed for "student1" in the background
     And I wait "20" seconds
-    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened" last
+    Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-suspend" last
     And I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
-    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed" last
+    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: Closing the popup refreshes the state, then tells the app the overlay is gone
     Given the Rumbos app asks to open the activity "Page 1"
     When I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
     Then ".format-rumbos-popup" "css_element" should not exist
-    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed" last
+    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: Pressing Escape closes the popup
     Given the Rumbos app asks to open the activity "Page 1"
     When I press the escape key
     Then ".format-rumbos-popup" "css_element" should not exist
-    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed" last
+    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: An activity that continues to the course page closes the popup instead of showing the map in it
     Given the Rumbos app asks to open the activity "Page 1"
     When the activity in the popup goes to the course page
     Then the Rumbos popup should close
     And "iframe[data-region='rumbos-frame']" "css_element" should exist
-    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed" last
+    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: A module in the new-tab list opens in a new tab
     Given the following config values are set as admin:
