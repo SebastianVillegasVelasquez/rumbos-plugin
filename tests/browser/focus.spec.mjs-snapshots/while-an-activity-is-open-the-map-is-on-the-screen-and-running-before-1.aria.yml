@@ -1,0 +1,4 @@
+- banner: Site header
+- main:
+  - iframe
+  - text: page below the map

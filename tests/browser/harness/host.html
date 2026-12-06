@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Host page (stand-in for a Moodle course page)</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="importmap">
+    {"imports": {
+        "format_rumbos/popup": "/amd/src/popup.js",
+        "format_rumbos/focus": "/amd/src/focus.js",
+        "format_rumbos/focus_mode": "/amd/src/focus_mode.js",
+        "format_rumbos/protocol": "/amd/src/protocol.js"
+    }}
+    </script>
+    <style>body {margin: 0; font-family: sans-serif;} .strip {height: 1400px; background: #eef;}</style>
+</head>
+<body class="format-rumbos">
+<div id="page">
+    <header id="site-header" style="height:56px;background:#222;color:#fff">Site header</header>
+    <main>
+        <div class="format-rumbos-container" data-region="rumbos-container" data-heightmode="viewport"
+             style="--format-rumbos-value: 75; --format-rumbos-mobile: 80;">
+            <div class="format-rumbos-frame-wrap" data-region="rumbos-frame-wrap">
+                <iframe class="format-rumbos-frame" data-region="rumbos-frame" title="Rumbos map" src="/harness/app.html"></iframe>
+            </div>
+        </div>
+        <div class="strip">page below the map</div>
+    </main>
+</div>
+<script type="module" src="/harness/harness.js"></script>
+</body>
+</html>
