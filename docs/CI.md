@@ -84,6 +84,10 @@ docker run --rm -v "$PWD/../ci:/ci" -v "$PWD:/plugin" -w /plugin composer:2 \
 # JavaScript protocol tests (plain Node, no dependencies).
 pnpm test
 
+# Focus mode in real browsers (Chromium and WebKit, mobile emulation). Not part of the CI: it needs the browsers.
+# Once: pnpm install && pnpm exec playwright install chromium webkit
+pnpm test:browser
+
 # Grunt: ESLint and the AMD build, stylelint and gherkin-lint. Moodle needs
 # Node 22, so use a container. Install the dependencies once:
 docker run --rm -v rumbos_moodle:/app -w /app node:22 npm ci
