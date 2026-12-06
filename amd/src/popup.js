@@ -45,6 +45,9 @@ const CLASSES = {
  * Compare the Rumbos app frame, which is cross-origin and is sandboxed.
  */
 
+/** A visual viewport scale above this means the page is pinch-zoomed (a little room for rounding). */
+const ZOOMED_SCALE = 1.01;
+
 let counter = 0;
 
 export default class ActivityPopup {
@@ -282,11 +285,20 @@ export default class ActivityPopup {
 
     /**
      * Sizes the dialog to what is visible, so the on-screen keyboard does not cover the bottom of the activity.
+     *
+     * Not while the page is pinch-zoomed: the visible viewport is then a fraction of the window, and a dialog sized
+     * to it would cover only the top of the window and let whatever is under it show when the zoomed view is moved.
+     * With no height set the dialog is as tall as the window (see styles.css).
      */
     onViewport() {
-        const height = window.visualViewport?.height;
-        if (this.root && height) {
-            this.root.style.setProperty('--format-rumbos-popup-height', `${Math.round(height)}px`);
+        const viewport = window.visualViewport;
+        if (!this.root) {
+            return;
         }
+        if (!viewport?.height || viewport.scale > ZOOMED_SCALE) {
+            this.root.style.removeProperty('--format-rumbos-popup-height');
+            return;
+        }
+        this.root.style.setProperty('--format-rumbos-popup-height', `${Math.round(viewport.height)}px`);
     }
 }

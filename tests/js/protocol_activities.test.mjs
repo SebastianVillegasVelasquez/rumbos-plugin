@@ -22,6 +22,8 @@ import {
     hostActivityClosed,
     hostActivityOpenFailed,
     hostActivityOpened,
+    hostResume,
+    hostSuspend,
     hostCapabilities,
     hostInit,
     parseAppMessage,
@@ -132,6 +134,7 @@ describe('the replies about opening an activity', () => {
         const messages = [
             hostActivities({items: [{cmid: 1, name: 'a', modname: 'page', visible: true}]}),
             hostActivitiesError('capability'), hostActivityOpened(1), hostActivityOpenFailed(1, 'forbidden'), hostActivityClosed(1),
+            hostSuspend('activity'), hostResume(),
         ];
         for (const message of messages) {
             assert.doesNotMatch(JSON.stringify(message), /url|href|link|http/i);
@@ -141,15 +144,15 @@ describe('the replies about opening an activity', () => {
 
 describe('capabilities in host-init (v5.10 and v5.11)', () => {
     it('a student is told about activity and not about activities', () => {
-        assert.deepEqual(hostCapabilities({tutor: false, canEdit: false}), {activity: true});
+        assert.deepEqual(hostCapabilities({tutor: false, canEdit: false}), {activity: true, suspend: true});
     });
 
     it('an editor is told about both', () => {
-        assert.deepEqual(hostCapabilities({tutor: false, canEdit: true}), {activities: true, activity: true});
+        assert.deepEqual(hostCapabilities({tutor: false, canEdit: true}), {activities: true, activity: true, suspend: true});
     });
 
     it('the tutor is announced only when configured, and nothing is ever set to false', () => {
-        assert.deepEqual(hostCapabilities({tutor: true, canEdit: true}), {tutor: true, activities: true, activity: true});
+        assert.deepEqual(hostCapabilities({tutor: true, canEdit: true}), {tutor: true, activities: true, activity: true, suspend: true});
         for (const features of [{tutor: false, canEdit: false}, {tutor: true, canEdit: false}, {tutor: false, canEdit: true}]) {
             assert.equal(Object.values(hostCapabilities(features)).includes(false), false);
         }
@@ -160,7 +163,7 @@ describe('capabilities in host-init (v5.10 and v5.11)', () => {
             mode: 'student', locale: 'es', courseId: 2, courseName: 'Ruta', assertion: 'jws', state: {},
             capabilities: hostCapabilities({tutor: false, canEdit: false}),
         });
-        assert.deepEqual(init.capabilities, {activity: true});
+        assert.deepEqual(init.capabilities, {activity: true, suspend: true});
     });
 });
 
@@ -199,6 +202,28 @@ describe('resolveFlowActivityUrl', () => {
     it('refuses what is not an address', () => {
         for (const value of ['', null, undefined, 42, {}, '/mod/page/view.php?id=3', 'not a url']) {
             assert.equal(resolveFlowActivityUrl(value, site), null, String(value));
+        }
+    });
+});
+
+describe('suspend and resume (v5.13)', () => {
+    it('suspend names its reason and nothing else', () => {
+        assert.deepEqual(hostSuspend('activity'), {type: 'rumbos:host-suspend', v: 1, reason: 'activity'});
+        assert.deepEqual(hostSuspend(), {type: 'rumbos:host-suspend', v: 1, reason: 'activity'});
+    });
+
+    it('any other reason becomes "activity": the contract has one reason', () => {
+        assert.equal(hostSuspend('tutor').reason, 'activity');
+        assert.equal(hostSuspend('/var/www/secret').reason, 'activity');
+    });
+
+    it('resume has no fields', () => {
+        assert.deepEqual(hostResume(), {type: 'rumbos:host-resume', v: 1});
+    });
+
+    it('are host messages, not app messages', () => {
+        for (const type of ['rumbos:host-suspend', 'rumbos:host-resume']) {
+            assert.equal(parseAppMessage(fromApp({type, v: 1}), expected), null, type);
         }
     });
 });

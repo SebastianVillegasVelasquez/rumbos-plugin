@@ -17,3 +17,4 @@
 /package.json export-ignore
 /scripts export-ignore
 /tests/js export-ignore
+/tests/browser export-ignore

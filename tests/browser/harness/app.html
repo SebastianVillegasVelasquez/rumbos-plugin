@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rumbos app (stand-in)</title>
+<body style="margin:0;background:#cfe3ff">
+<div id="map" style="width:100%;height:100vh">RUMBOS-MAP</div>
+<script>
+    // What the real app keeps and does, reduced to what the tests look at.
+    window.__token = Math.random().toString(36).slice(2);
+    window.__view = {x: 120, y: 80, zoom: 2.5, selected: 'level-3'};
+    window.__frames = 0;
+    window.__suspended = false;
+    window.__log = [];
+    let raf = null;
+    const loop = () => {
+        window.__frames += 1;
+        raf = requestAnimationFrame(loop);
+    };
+    const start = () => {
+        if (raf === null) {
+            raf = requestAnimationFrame(loop);
+        }
+    };
+    const stop = () => {
+        if (raf !== null) {
+            cancelAnimationFrame(raf);
+            raf = null;
+        }
+    };
+    start();
+    addEventListener('message', (event) => {
+        const type = event.data && event.data.type;
+        if (!type) {
+            return;
+        }
+        window.__log.push(type);
+        if (type === 'rumbos:host-suspend') {
+            window.__suspended = true;
+            stop();
+        } else if (type === 'rumbos:host-resume') {
+            window.__suspended = false;
+            start();
+        }
+    });
+</script>

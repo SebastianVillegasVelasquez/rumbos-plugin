@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Activity (stand-in)</title>
+<body style="margin:0;background:#fff">
+<h1>ACTIVITY</h1>
+<p><a id="next" href="activity.html?page=2">next page</a></p>
+<p><a id="next2" href="activity.html?page=3">another page</a></p>
+<button id="finish" type="button">Finish</button>
+<input id="field" type="text" aria-label="answer">
+<div style="height:3000px;background:linear-gradient(#fff,#fdd)">long content</div>
+<script>
+    document.getElementById('finish').addEventListener('click', () => {
+        parent.postMessage({type: 'rumbos:popup-leave', v: 1}, location.origin);
+    });
+</script>

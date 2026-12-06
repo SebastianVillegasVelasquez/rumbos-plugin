@@ -437,3 +437,85 @@ a track and runs `scorm_update_grades()` then `completion_info::update_state()` 
 `course_modules_completion` and triggers the event, so there is no scheduled-task lag on the Moodle side (Moodle 5.2.4
 dev source). The lag that exists is before that: the package only commits when it calls Commit or Finish, which is what
 `safe_exit.js` forces on Back.
+
+### D52. The map showing over an activity on a phone: cause, and focus mode
+
+**Reported, not reproduced by the client:** on a phone, opening a SCORM from the map and pinch-zooming inside it shows
+the Rumbos map. **Hypothesis in the brief:** the dialog is a layer over a map that stays mounted, and a zoom makes
+`fixed` / `100vh` layers stop covering what they covered.
+
+**Confirmed, and made exact, by measurement** (`tests/browser/legacy_report.spec.mjs`, the code from `main` before this
+change, Chromium with mobile emulation and a DevTools page scale of 2): the dialog ends at 420 px of an 839 px window and
+the map's frame is still laid out and drawn in the other 308 px, with its render loop running (7 frames in the first
+look). The cause is `popup.js` `onViewport()`: it sets the dialog's height to `visualViewport.height` so that the
+on-screen keyboard does not cover the bottom of the activity, and `visualViewport.height` is also what shrinks under a
+pinch (it is the window divided by the scale). `position: fixed` is relative to the layout viewport, so the dialog then
+covers the top part of it only, and when the student moves the zoomed view down the map is there. It was not mainly a
+`z-index` or a `100vh` problem. The page behind the dialog was `inert` already (`makeBackgroundInert`), which stops
+clicks and focus but not drawing or the app's loop. **Not reproduced on a real device**: Playwright WebKit cannot set a
+pinch, so iOS Safari is covered by the checklist in `docs/MANUAL-TESTS.md`, not by a test.
+
+**Decisions:**
+
+1. **Two fixes, on purpose.** (a) The dialog follows the visual viewport (for the keyboard) only when the page is not
+   zoomed (`visualViewport.scale <= 1.01`); zoomed, no height is set and it is as tall as the window (`100dvh`, with a
+   `100vh` fallback). (b) Focus mode: while an activity is open the map's iframe is out of the layout. (a) alone would fix
+   this report; (b) is what makes it impossible for any other change of the viewport, and stops the loop, so both.
+2. **Hide the iframe, not its wrapper, and with `display: none`, not `hidden` or `z-index`.** The wrapper keeps its size
+   so the page does not collapse and the scroll position holds; in the browser's native full screen the dialog is
+   mounted inside the wrapper, so the wrapper cannot be made inert. `display: none` removes it from layout, hit testing
+   and the accessibility tree. `hidden` would lose to `.format-rumbos-frame { display: block }`; the rule is
+   `.format-rumbos-frame[data-rumbos-focus="activity"]`, which is more specific.
+3. **The iframe is not removed or moved**: either reloads it and loses the app's state, and the brief wants the same
+   position, selection and zoom back. The cost is that its window is 0 x 0 while hidden, which the frontend must ignore
+   (spec below).
+4. **One decision point.** `amd/src/focus_mode.js` is a pure state machine (`map`, `activity`, `closing`) with one guard,
+   `mapAllowed`, and `amd/src/focus.js` executes its effects on the page. `closing` exists so that the map is never shown
+   while the host is still reading the state after a close (stale and running), and so that a second activity opened in
+   that window keeps the map out and the app is suspended and resumed once, not twice.
+5. **Scroll position:** `prepare()` records it before the dialog opens, because opening a dialog below the site header
+   scrolls the page to the top; the map comes back to what was recorded.
+6. **History (Android Back).** One entry is pushed when an activity opens, with a number that is new for each open, and
+   `popstate` closes the activity when the entry of this open is gone. Closing by any other way takes the entry off by
+   going back, **one confirmed step at a time**: browsers keep the entries of the pages the activity visited after the
+   frame is gone, and two steps in flight could go back past the course page and take the student out of the course,
+   which is worse than a dead entry. When a step is not confirmed (no `popstate`, which is what happens over the entries
+   of a frame that is gone) the rest is left. The number per open is what makes a leftover entry harmless: it is never
+   mistaken for the entry of the activity that is open (tested). **Known cost:** after an activity whose pages were
+   visited, Back on the map may need extra presses that seem to do nothing. Back inside an activity first goes back
+   through the activity's own pages (the browser's joint history), and closes it when they are used up.
+7. **Watchdog.** Every second while the map is out: no overlay for two looks in a row restores it; a close that has not
+   finished in 8 seconds restores it. Also on `visibilitychange` (visible), `pageshow` and `pagehide`. An activity that
+   has not finished loading in 60 seconds is closed with a message (`activityloadfailed`): a large package can be slow,
+   so the limit is generous, and the Back button is there all along.
+8. **`capabilities.suspend: true` is announced** so the app can feature-detect. Existing capability tests changed for it.
+9. **Not changed on purpose (scope):** the tutor overlay (`tutor.js`) sizes itself to `visualViewport.height` in the same
+   way, so under a pinch zoom it has the same flaw over the map. Focus mode is for activities only; see the list below.
+
+**Message spec for the frontend (the app side is in another repository; this is what the host sends and expects):**
+
+- `rumbos:host-suspend { v: 1, reason: "activity" }` and `rumbos:host-resume { v: 1 }`, announced by
+  `capabilities.suspend`. Order on open: `host-overlay { open: true }`, `host-activity-opened { cmid }`, `host-suspend`.
+  On close: `host-state`, `host-overlay { open: false }`, `host-activity-closed { cmid }`, `host-resume`.
+- On suspend: stop the render loop, timers, animations, music and video; release recreatable GPU memory; **ignore
+  `resize`** (the window is 0 x 0 while hidden); keep the view state in memory; keep storing `host-state`.
+- On resume: restart what was stopped, measure the container again, restore the view (position, selection, zoom).
+- The host does not wait for any answer and never retries. An app that ignores both messages still works: the map is
+  out of the layout whatever it does.
+
+**Mobile UX problems seen while reading the code (not changed; prioritised):**
+
+1. **P1. The tutor overlay has the same pinch-zoom flaw** as the dialog had (`tutor.js` `onViewport`): under a zoom it
+   covers only the top of the window and the map can show below it.
+2. **P1. The back button of the activity dialog is `btn-sm`** (about 31 px high), below the 44 px touch target; the bar
+   is slim on purpose but this is the main exit on a phone.
+3. **P1. No safe-area insets anywhere** (`env(safe-area-inset-*)` is not used): on a phone with a notch, in landscape,
+   the dialog's bar and the full-screen exit control can sit under the notch or the rounded corners.
+4. **P2. Landscape phones use the desktop rules** (the breakpoint is `max-width: 767.98px`; many phones in landscape are
+   wider), so the dialog does not follow the visual viewport and the keyboard covers the bottom of the activity there.
+5. **P2. The full-screen map's exit control is a fixed 64 x 64 corner** that the app must leave free (by contract); on
+   small phones this is a large part of the top-right of the map.
+6. **P3. Opening an activity below a site header scrolls the page to the top** (now restored on return); a fixed Moodle
+   navbar is not handled except by the "header selector" setting.
+7. **P3. The map area on a phone is 80% of the viewport height** and leaves a strip of page to scroll with; with the
+   browser's address bar coming and going the strip changes size.
