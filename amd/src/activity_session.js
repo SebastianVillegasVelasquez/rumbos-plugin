@@ -112,13 +112,15 @@ export const settleWithin = (promise, ms, {
  * @param {Function} params.overlayClosed Tells the app the overlay is gone (skipped when stillCurrent says no).
  * @param {Function} params.stillCurrent Whether no other overlay opened meanwhile.
  * @param {Function} params.activityClosed Gets the cmid, to tell the app.
+ * @param {Function} [params.settled] Called last, whatever happened before (the host brings the map back there).
  * @param {Function} params.log Gets a short text when the refresh did not come in time.
  * @param {number} [params.waitMs] The most to wait for the refresh.
  * @param {Object} [params.timers] See settleWithin.
  * @returns {Promise}
  */
 export const finishActivityClose = async({
-    cmid, refresh, onState, overlayClosed, stillCurrent, activityClosed, log, waitMs = REFRESH_WAIT_MS, timers,
+    cmid, refresh, onState, overlayClosed, stillCurrent, activityClosed, log, settled = () => undefined, waitMs = REFRESH_WAIT_MS,
+    timers,
 }) => {
     let refreshed;
     try {
@@ -135,10 +137,14 @@ export const finishActivityClose = async({
     } else {
         log(`the state after closing was not read (${refreshed.reason})`);
     }
-    if (stillCurrent()) {
-        overlayClosed();
-    }
-    if (cmid !== null) {
-        activityClosed(cmid);
+    try {
+        if (stillCurrent()) {
+            overlayClosed();
+        }
+        if (cmid !== null) {
+            activityClosed(cmid);
+        }
+    } finally {
+        settled();
     }
 };

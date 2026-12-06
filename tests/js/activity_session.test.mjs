@@ -148,6 +148,33 @@ describe('the close that tells the app', () => {
     });
 });
 
+describe('what is done last', () => {
+    it('is called after the messages, once', async() => {
+        const {params, calls} = closeWith({settled: () => calls.push('settled')});
+        await finishActivityClose(params);
+        assert.deepEqual(calls, ['state', 'overlay-closed', 'closed:41', 'settled']);
+    });
+
+    it('is called when the read of the state fails or never answers', async() => {
+        for (const refresh of [() => Promise.reject(new Error('x')), () => new Promise(() => {})]) {
+            const {params, calls} = closeWith({refresh, waitMs: 20, settled: () => calls.push('settled')});
+            await finishActivityClose(params);
+            assert.equal(calls.at(-1), 'settled');
+        }
+    });
+
+    it('is called even when a message fails to be sent', async() => {
+        const {params, calls} = closeWith({
+            settled: () => calls.push('settled'),
+            overlayClosed: () => {
+                throw new Error('frame gone');
+            },
+        });
+        await assert.rejects(finishActivityClose(params), /frame gone/);
+        assert.equal(calls.at(-1), 'settled');
+    });
+});
+
 describe('waiting for a promise within a limit', () => {
     it('gives the value when it comes in time', async() => {
         assert.deepEqual(await settleWithin(Promise.resolve(5), 1000), {ok: true, value: 5, reason: ''});

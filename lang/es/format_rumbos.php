@@ -24,6 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['activityloadfailed'] = 'La actividad no cargó. Volviste al mapa.';
 $string['appurl'] = 'URL de la aplicación Rumbos';
 $string['appurl_desc'] = 'Dirección HTTPS de la aplicación Rumbos, por ejemplo https://rumbos.example.com. La página del curso incrusta su página /embed en un iframe. No se aceptan parámetros de consulta ni credenciales.';
 $string['audience'] = 'Audiencia';

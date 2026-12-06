@@ -24,6 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['activityloadfailed'] = 'The activity did not load. You are back on the map.';
 $string['appurl'] = 'Rumbos app URL';
 $string['appurl_desc'] = 'HTTPS address of the Rumbos app, for example https://rumbos.example.com. The course page embeds its /embed page in an iframe. Query strings and credentials are not accepted.';
 $string['audience'] = 'Audience';

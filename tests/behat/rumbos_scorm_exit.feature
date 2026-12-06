@@ -39,7 +39,7 @@ Feature: Leaving a SCORM activity from the popup
     When I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
     Then the Rumbos popup should close
     And the SCORM player in the Rumbos popup should have been told to commit
-    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed" last
+    And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: Escape saves what the package reported before the popup closes
     When I press the escape key
