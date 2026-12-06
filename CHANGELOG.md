@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Not released: there is no tag after `v0.2.0`, and everything under this heading, host contract v5.11 included, is only in
+Not released: there is no tag after `v0.2.0`, and everything under this heading, host contract v5.12 included, is only in
 the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it needs is in
 [docs/RELEASE.md](docs/RELEASE.md#releasing-what-is-unreleased-now).
 
@@ -15,6 +15,11 @@ the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it
 
 ### Fixed
 
+- **`rumbos:host-activity-closed` is reliable (host contract v5.12).** It is sent exactly once per open, with the `cmid`
+  the activity opened with, on every way out of the overlay, and also for an activity opened from the map (it was only
+  sent for a flow step's). The wait for the refreshed state before it is limited to 5 seconds, so a slow or failed read
+  no longer holds it back for ever. One record of the open activity (`amd/src/activity_session.js`) serves the opened
+  message, the closed message and whatever needs to know that an activity is open.
 - The staging tools refused every real site: Moodle turns `true` from config.php into the string `"1"` in `$CFG` while it
   starts, and the check wants the boolean. It now reads the value config.php held, so
   `$CFG->format_rumbos_staging_tools = true;` works and nothing but config.php can allow the tools.
