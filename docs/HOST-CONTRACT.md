@@ -49,8 +49,8 @@ would follow.
 
 ### Moodle activities in a flow (v5.11)
 
-A step of the welcome or the closing flow can point at a plain Moodle activity (a PDF, a link, a page) by its course
-module id instead of a Rumbos upload. The backend stores the bare `cmid` and cannot know whether it exists: **Moodle
+A step of the welcome or the closing flow can point at a Moodle activity (a PDF, a link, a page, a custom certificate) by
+its course module id instead of a Rumbos upload. The backend stores the bare `cmid` and cannot know whether it exists: **Moodle
 is the authority**, and the page checks it every time.
 
 ```
@@ -73,7 +73,7 @@ The names follow the existing `rumbos:` family (`activity-open`, `host-activity-
   dropped, and a message with a `url` and no `cmid` is ignored). Moodle builds the address from the course module; the
   host checks it again (same origin, the view page of an allowed module or the plugin's inline page) and keeps it to itself.
 - **`activities`** lists, for map editors only (also checked on the server), the activities of **this** course whose
-  module is in the allow-list **`resource`, `url`, `page`** (constant `flow_activities::ALLOWED_MODULES`; extending it is a
+  module is in the allow-list **`resource`, `url`, `page`, `customcert`** (constant `flow_activities::ALLOWED_MODULES`; extending it is a
   code change plus a test, on purpose: an interactive module does not belong in a flow step unseen). `visible: false` means
   hidden from students, so the editor sees that a step would fail for them. Activities being deleted are not listed.
   `name` is plain text, at most 255 characters. A repeat of the request while one is in flight joins it.
@@ -89,6 +89,23 @@ The names follow the existing `rumbos:` family (`activity-open`, `host-activity-
   `activity-closed` follow.
 - **Viewing completion is Moodle's own**: the overlay loads the activity's view page, which records the view. This feature
   writes no completion.
+
+#### The custom certificate (`customcert`)
+
+Added to the allow-list after v5.13. No message or field changed; `modname` can now be `"customcert"`. The module is the
+third party `mod_customcert`; the host opens its `view.php` and builds nothing per student.
+
+- **`forbidden` is the normal answer for a student who has not earned it.** Show it as "not available yet", not as a
+  failure, and do not let the step continue. The host logs and shows nothing for it. The same reason covers a hidden
+  certificate and a missing `mod/customcert:view`: the message cannot tell them apart.
+- **`activity-opened` then `activity-closed` means the student saw the activity and left it.** It does not mean a
+  certificate was issued or downloaded, and no text may say so. `mod_customcert` issues it, and records its view
+  completion, only when the student presses its button to get the PDF.
+- **The PDF** is the module's: shown in the overlay or downloaded, as the activity's "Delivery options" setting says. The
+  overlay's own button closes it in both cases.
+- **Required time is not an availability restriction.** With the module's "Required time spent in course" set, the page
+  opens, says the time is not met and links to the course page: the app gets `opened` and `closed`, not `forbidden`.
+  Use Moodle's "Restrict access" for anything a flow step must respect.
 
 ### Focus mode (v5.13)
 

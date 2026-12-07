@@ -310,11 +310,12 @@ final class content_autocomplete_test extends \format_rumbos\result_testcase {
     }
 
     /**
-     * Everything the activity overlay shows is content that a pass completes.
+     * Everything the activity overlay shows is content that a pass completes, except the certificate.
      */
     public function test_what_the_overlay_shows_is_in_the_set(): void {
         $this->assertSame(['scorm', 'resource', 'url', 'page'], content_autocomplete::MODULES);
-        $this->assertSame([], array_diff(flow_activities::ALLOWED_MODULES, content_autocomplete::MODULES));
+        $outside = array_diff(flow_activities::ALLOWED_MODULES, content_autocomplete::MODULES);
+        $this->assertSame(['customcert'], array_values($outside));
     }
 
     /**

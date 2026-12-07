@@ -33,6 +33,9 @@ the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it
 
 ### Added
 
+- A flow step can point at a **custom certificate** (`mod_customcert`): it is listed for the editor and opens in the
+  overlay under the same checks as the other modules. A student who may not see it yet gets `forbidden`. Auto-completion
+  does not touch it. No message or field of the host contract changed.
 - The result receiver verifies **ES256**, the algorithm the Rumbos service signs with. The "Result keys" setting takes
   the service's public key as a JWK or a JWKS, several at once for a rotation; `cli/ec_public_jwk.php` makes the JWK
   from a public PEM. The configured key decides the only algorithm accepted. RSA keys in PEM keep working with RS256.

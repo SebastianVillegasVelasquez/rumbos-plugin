@@ -22,7 +22,7 @@ use core\context\module as context_module;
 /**
  * The Moodle activities a flow step may show (host contract v5.11).
  *
- * A flow step can point at a plain content activity of the course (a PDF, a link, a page) instead of a Rumbos upload. The
+ * A flow step can point at an activity of the course (a PDF, a link, a page, a certificate) instead of a Rumbos upload. The
  * editor picks it from {@see self::list()}; the student opens it through {@see self::resolve()}. Moodle is the only
  * authority on both: the backend stores a bare course module id and cannot know whether it exists, and the page never
  * lets the app supply an address.
@@ -33,7 +33,8 @@ use core\context\module as context_module;
  */
 class flow_activities {
     /**
-     * The modules a flow step may show: plain content, which opens in the overlay and records viewing on its own.
+     * The modules a flow step may show: plain content, which opens in the overlay and records viewing on its own, and
+     * the third party custom certificate (mod_customcert), whose own page issues the student's PDF.
      *
      * Extending the list is a code change on purpose: a module that is interactive (a quiz, a SCORM, a forum) or that
      * navigates away from the site does not belong in a flow step without being looked at first. Add the name here,
@@ -41,7 +42,7 @@ class flow_activities {
      *
      * @var string[]
      */
-    public const ALLOWED_MODULES = ['resource', 'url', 'page'];
+    public const ALLOWED_MODULES = ['resource', 'url', 'page', 'customcert'];
 
     /** @var string Reply when the course module is not in this course or does not exist. */
     public const NOT_FOUND = 'not_found';

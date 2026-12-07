@@ -97,7 +97,7 @@ export const ACTIVITY_OPEN_REASONS = ['not_found', 'forbidden', 'unsupported'];
 export const ACTIVITIES_ERRORS = ['capability', 'unavailable'];
 
 /** The modules a flow step may show: what the server lists and opens (contract v5.11). */
-export const ACTIVITY_MODULES = ['resource', 'url', 'page'];
+export const ACTIVITY_MODULES = ['resource', 'url', 'page', 'customcert'];
 
 /** The longest name of an activity the host passes on (characters). */
 export const MAX_ACTIVITY_NAME_LENGTH = 255;
