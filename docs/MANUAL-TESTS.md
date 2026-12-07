@@ -754,9 +754,16 @@ For each of **iOS Safari** and **Android Chrome**:
 
 ## Custom certificate as a closing step
 
-**The table has not been run.** Only this was: on a local Moodle 5.2.4 with `mod_customcert` 5.2.14, a same-origin frame
-(not the overlay itself, no app), headless Chromium and WebKit: the certificate button produced the PDF with both
-deliveries and the module's page stayed in the frame.
+**The table has not been run on a real site with the Rumbos app.** What was run: a local Moodle 5.2.4 with
+`mod_customcert` 5.2.14, the plugin's own overlay and a stand-in app that only sends and records messages. Desktop Chromium
+and WebKit, emulated Pixel 7 and iPhone 14 (not real phones), and installed Google Chrome, headless:
+
+- With both deliveries the certificate button was answered with the PDF, the overlay stayed, its button closed it, the map
+  came back, and the app got `overlay`, `activity-opened`, `suspend`, `overlay: false`, `activity-closed`, `resume`, once.
+- Installed Chrome showed the inline PDF inside the overlay. The other four downloaded it, as headless engines do.
+- A certificate restricted by date answered `forbidden`, with no overlay and no console error.
+
+Not covered by that run: the app itself, Android Back, Escape with the PDF viewer focused, and a certificate with content.
 
 Needs a Moodle with `mod_customcert`. Course setup: a certificate whose template has at least one page (with none, the
 module answers nothing), with "Restrict access" on what earns it, no "Required time", and a closing flow whose last step
