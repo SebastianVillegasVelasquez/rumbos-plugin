@@ -530,10 +530,9 @@ pinch, so iOS Safari is covered by the checklist in `docs/MANUAL-TESTS.md`, not 
 - **Auto-completion leaves it out.** It stays outside `content_autocomplete::MODULES`: completing it would claim a
   certificate the student never got.
 - **The overlay is unchanged.** `view.php` posts to itself and returns the PDF inline or as an attachment, and the frame
-  has no sandbox, so neither is blocked by the host. On a local Moodle 5.2.4 with `mod_customcert` 5.2.14, in headless
-  Chromium and WebKit, both deliveries produced the file from inside a same-origin frame, the module's page stayed in the
-  frame, and the PDF answer carried no `X-Frame-Options` or CSP. How a real browser or a phone shows the inline PDF was
-  not seen. A special download page was not written: it would skip the module's own issue and completion, and nothing
-  broke. If a phone cannot show the inline PDF, the first remedy is the activity's "Delivery options: force download".
+  has no sandbox, so neither is blocked by the host. Checked on a local Moodle with the real overlay (docs/MANUAL-TESTS.md,
+  "Custom certificate as a closing step"): both deliveries work and the overlay closes. Real phones were not tried. A
+  special download page was not written: it would skip the module's own issue and completion, and nothing broke. If a
+  phone cannot show the inline PDF, the first remedy is the activity's "Delivery options: force download".
 - **CI installs `mod_customcert`** at a pinned tag per Moodle branch, so the tests run somewhere. On a site without it they
   are skipped.
