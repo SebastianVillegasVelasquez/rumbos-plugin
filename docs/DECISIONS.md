@@ -519,3 +519,21 @@ pinch, so iOS Safari is covered by the checklist in `docs/MANUAL-TESTS.md`, not 
    navbar is not handled except by the "header selector" setting.
 7. **P3. The map area on a phone is 80% of the viewport height** and leaves a strip of page to scroll with; with the
    browser's address bar coming and going the strip changes size.
+
+### D53. The custom certificate is one more allowed module, and nothing else
+
+- **No new step type, message, field or reason, and no contract version.** `customcert` joins `ALLOWED_MODULES` and the
+  host's copy of it. The contract document records the new `modname` value under v5.11.
+- **The same checks as every module:** the cmid is of this course, the activity is visible to this user, and the user
+  holds `mod/customcert:view`. `mod/customcert:receiveissue` is not required: without it the module's page shows no button,
+  which is the module's answer, and teachers, who preview steps, do not hold it by default.
+- **Auto-completion leaves it out.** It stays outside `content_autocomplete::MODULES`: completing it would claim a
+  certificate the student never got.
+- **The overlay is unchanged.** `view.php` posts to itself and returns the PDF inline or as an attachment, and the frame
+  has no sandbox, so neither is blocked by the host. On a local Moodle 5.2.4 with `mod_customcert` 5.2.14, in headless
+  Chromium and WebKit, both deliveries produced the file from inside a same-origin frame, the module's page stayed in the
+  frame, and the PDF answer carried no `X-Frame-Options` or CSP. How a real browser or a phone shows the inline PDF was
+  not seen. A special download page was not written: it would skip the module's own issue and completion, and nothing
+  broke. If a phone cannot show the inline PDF, the first remedy is the activity's "Delivery options: force download".
+- **CI installs `mod_customcert`** at a pinned tag per Moodle branch, so the tests run somewhere. On a site without it they
+  are skipped.

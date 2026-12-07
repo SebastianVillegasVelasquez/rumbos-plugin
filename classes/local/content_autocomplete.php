@@ -51,11 +51,12 @@ class content_autocomplete {
     /**
      * The modules whose activities count as the content of a level.
      *
-     * SCORM, and the plain content the activity overlay shows ({@see flow_activities::ALLOWED_MODULES}): a file, a link
-     * and a page. The final-exam gate of the service counts SCORM only (docs/FINAL-EXAM-GATE.md); the others are completed
-     * so that the map does not ask a student who passed to open them. Moodle's override would work on any module type: the
-     * ones left out include those where completion says the student did or handed in something (a quiz, an assignment, a
-     * forum). Add a module name here to include it (docs/DECISIONS.md, D36).
+     * SCORM, and the plain content the activity overlay shows: a file, a link and a page. The certificate the overlay
+     * also shows ({@see flow_activities::ALLOWED_MODULES}) is left out: completing it would say the student has it. The
+     * final-exam gate of the service counts SCORM only (docs/FINAL-EXAM-GATE.md); the others are completed so that the
+     * map does not ask a student who passed to open them. Moodle's override would work on any module type: the ones left
+     * out include those where completion says the student did or handed in something (a quiz, an assignment, a forum).
+     * Add a module name here to include it (docs/DECISIONS.md, D36).
      *
      * @var string[]
      */

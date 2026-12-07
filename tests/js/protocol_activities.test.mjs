@@ -99,6 +99,12 @@ describe('hostActivities', () => {
         assert.deepEqual(hostActivities({items: []}), {type: 'rumbos:host-activities', v: 1, items: []});
     });
 
+    it('accepts a custom certificate, still without any address', () => {
+        const certificate = {cmid: 9, name: 'Certificado', modname: 'customcert', visible: true};
+        const message = hostActivities({items: [{...certificate, url: 'https://lms.example.com/mod/customcert/view.php?id=9'}]});
+        assert.deepEqual(message, {type: 'rumbos:host-activities', v: 1, items: [certificate]});
+    });
+
     it('is null when the reply or any item is not well formed', () => {
         assert.equal(hostActivities(null), null);
         assert.equal(hostActivities({}), null);
@@ -172,8 +178,14 @@ describe('resolveFlowActivityUrl', () => {
 
     it('accepts the view page of each allowed module and the plugin inline page', () => {
         for (const path of ['/mod/resource/view.php', '/mod/url/view.php', '/mod/page/view.php',
-            '/course/format/rumbos/resource.php']) {
+            '/mod/customcert/view.php', '/course/format/rumbos/resource.php']) {
             assert.equal(resolveFlowActivityUrl(`${SITE}${path}?id=12`, site), `${SITE}${path}?id=12`, path);
+        }
+    });
+
+    it('refuses every other page of the certificate module', () => {
+        for (const page of ['index.php', 'my_certificates.php', 'verify_certificate.php', 'report.php']) {
+            assert.equal(resolveFlowActivityUrl(`${SITE}/mod/customcert/${page}?id=3`, site), null, page);
         }
     });
 
