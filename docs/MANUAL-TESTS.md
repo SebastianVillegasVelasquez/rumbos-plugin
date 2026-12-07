@@ -751,3 +751,37 @@ For each of **iOS Safari** and **Android Chrome**:
 11. Open the SCORM with the connection throttled or off (an activity that does not load): after at most a minute the map
     returns with the message "The activity did not load".
 12. In the browser's developer tools (remote debugging) look at the host page's console: no errors from `format_rumbos`.
+
+## Custom certificate as a closing step
+
+**The table has not been run on a real site with the Rumbos app.** What was run: a local Moodle 5.2.4 with
+`mod_customcert` 5.2.14, the plugin's own overlay and a stand-in app that only sends and records messages. Desktop Chromium
+and WebKit, emulated Pixel 7 and iPhone 14 (not real phones), and installed Google Chrome, headless:
+
+- With both deliveries the certificate button was answered with the PDF, the overlay stayed, its button closed it, the map
+  came back, and the app got `overlay`, `activity-opened`, `suspend`, `overlay: false`, `activity-closed`, `resume`, once.
+- Installed Chrome showed the inline PDF inside the overlay. The other four downloaded it, as headless engines do.
+- A certificate restricted by date answered `forbidden`, with no overlay and no console error.
+
+Not covered by that run: the app itself, Android Back, Escape with the PDF viewer focused, and a certificate with content.
+
+Needs a Moodle with `mod_customcert`. Course setup: a certificate whose template has at least one page (with none, the
+module answers nothing), with "Restrict access" on what earns it, no "Required time", and a closing flow whose last step
+points at it. Moodle's own restrictions do not include "course completion"; that one is a third party condition
+(`availability_coursecompleted`). Two students: **S1** meets the restriction, **S2**
+does not. A2, B1 and B2 are the cases of the closing-flow round; run each with both students. This repository does not
+record their steps.
+
+| # | Who | Do | Expect | Result |
+| --- | --- | --- | --- | --- |
+| 1 | Editor | Open the step's activity list | The certificate is offered as `customcert`, with its visibility | |
+| 2 | S1 | Open the certificate step | The module's page in the overlay, without site chrome; the map is suspended | |
+| 3 | S1 | Press the certificate button, delivery "inline" | The PDF with S1's own name; the overlay's button still closes | |
+| 4 | S1 | Same with delivery "force download" | The file downloads; the page stays; the overlay closes with its button | |
+| 5 | S1 | Close after 3 and after 4 | `activity-closed` once, `resume`, the map comes back where it was | |
+| 6 | S1 | Phone: Android Chrome and iPhone Safari, both deliveries | The PDF is reachable; Back or the button returns to the map | |
+| 7 | S1 | "Return to course" button, if the site shows it | The overlay closes by itself | |
+| 8 | S2 | Open the certificate step | No overlay; `open-failed` with `forbidden`; the app says "not available yet" and does not offer "Continue" | |
+| 9 | S2 | Console and course logs after 8 | No error, notice or log entry | |
+| 10 | S1 | Report of issued certificates, before and after pressing the button | Issued only after pressing it | |
+| 11 | S1, S2 | A2, B1, B2 | The certificate step is last; reachable only by the path that earns it | |

@@ -44,7 +44,8 @@ such as a folder displayed on the course page.
 | `resource`, `url`, `page` | Yes | **Yes** | Not counted, complete or not. |
 | `assign`, `quiz`, `lesson`, `workshop`, `forum`, `glossary`, `data`, `wiki`, `choice`, `feedback`, `h5pactivity`, `lti`, `bigbluebuttonbn` | Yes | **No**, on purpose: completion would say the student did work or took part. | Not counted. |
 | `book`, `folder`, `imscp` | Yes | **No**: content too, but not asked for; add it to the list if the client wants it. | Not counted. |
-| Plugins not installed on the test site, such as `customcert` | Not tested. The same call applies to any module type. | No | Not counted. |
+| Plugins not installed on the test site | Not tested. The same call applies to any module type. | No | Not counted. |
+| `customcert` | Not tested. | No: completing it would claim a certificate the student never got. | Not counted. |
 | Any type with completion "None" | **No**: Moodle records nothing. | No | Not counted (`completion = 0`). |
 | Any disabled module type | **No**: `update_state()` returns. | No | Not tested. |
 
