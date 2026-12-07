@@ -195,7 +195,7 @@ final class flow_activities_test extends \advanced_testcase {
 
         $this->setUser($student);
         $this->assertSame(['error' => flow_activities::UNSUPPORTED], flow_activities::resolve((int) $course->id, $ids['quiz']));
-        $this->assertSame(['resource', 'url', 'page'], flow_activities::ALLOWED_MODULES);
+        $this->assertSame(['resource', 'url', 'page', 'customcert'], flow_activities::ALLOWED_MODULES);
     }
 
     /**
