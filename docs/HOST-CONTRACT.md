@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.13**: everything from v5 to v5.12 is unchanged
-and v5.13 only adds to it.
+against this document. This is **contract v5.14**: everything from v5 to v5.13 is unchanged
+and v5.14 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -26,12 +26,15 @@ would follow.
 | app to host | `rumbos:request-quiz-result` | `cmid` | **v5.8.** Ask for the user's own result in a quiz. |
 | app to host | `rumbos:flow-reset` | `mapId` | **v5.8.** Editor mode only: reset the user's own progress on the map, for testing. |
 | app to host | `rumbos:tutor-open` | | **v5.10.** Open the virtual tutor full screen over the page. Only if `capabilities.tutor` was announced. |
+| app to host | `rumbos:brujula-open` | | **v5.14.** Open the Brújula chat panel over the page. Only if `capabilities.brujula` was announced. |
+| app to host | `rumbos:tour-done` | `version` | **v5.14.** The user finished or skipped version `version` (1 to 99) of the map's guided tour; the host remembers it for the user. Only if `capabilities.tour` was announced. |
 | app to host | `rumbos:request-activities` | | **v5.11.** Ask for the course activities a flow step may show. Only if `capabilities.activities` was announced. |
 | app to host | `rumbos:activity-open` | `cmid` | **v5.11.** Open a course activity in the overlay. Only if `capabilities.activity` was announced. |
 | app to host | `rumbos:error` | `code`, `detail` | The app failed; the host falls back to the standard course content. |
 | app to host | `rumbos:no-content` | `reason` | **v5.5.** The app has nothing to show this user; the host falls back to the standard course content. |
 | app to host | `rumbos:preferred-size` | `aspectRatio` | **v5.5.** The proportions of the level on display; the host applies them only in automatic height mode. |
-| host to app | `rumbos:host-init` | `mode`, `locale`, `courseId`, `courseName`, `assertion`, `state`, `capabilities` | The answer to `embed-ready`. `courseName` is new in v5.6, `capabilities` in v5.10. |
+| host to app | `rumbos:host-init` | `mode`, `locale`, `courseId`, `courseName`, `assertion`, `state`, `capabilities` | The answer to `embed-ready`. `courseName` is new in v5.6, `capabilities` in v5.10, `preferences` in v5.14. |
+| host to app | `rumbos:host-brujula-closed` | | **v5.14.** The Brújula panel was minimized. Sent only after `rumbos:brujula-open` opened it. |
 | host to app | `rumbos:host-state` | `state` | A newer course state. |
 | host to app | `rumbos:host-launch` | `assertion` | A fresh launch assertion. |
 | host to app | `rumbos:host-fullscreen` | `on` | The full screen mode **as it is now**. |
@@ -186,6 +189,31 @@ completion-on-view rule, nothing else) and redirects to the file **without** the
 `303` to the file with `Content-Disposition: inline`. It is used only for a PDF or a web image in the four modes marked above;
 any other file (an office document, an archive) keeps the resource's own page, which is no worse than before. The
 resource and its link in the course are not changed. This is what makes a PDF in the closing flow possible without a Rumbos upload.
+
+### Brújula and the guided tour (v5.14)
+
+The Brújula assistant is another plugin (`local_brujula`). Its floating icon sits at the bottom right of the page, over
+the map's own buttons, so a Rumbos course page hides it and the app offers Brújula as one of its buttons. The host
+neither imports nor requires that plugin: it drives it with an attribute and events (see its README), and
+**when its host element `#brujula-widget-host` is not on the page when the app starts, nothing changes and the app is not told**.
+
+```
+host -> app: { type: "rumbos:host-init", v: 1, ..., capabilities: { brujula: true, tour: true },
+               preferences: { mapTour: 1 } }
+app -> host: { type: "rumbos:brujula-open", v: 1 }
+host -> app: { type: "rumbos:host-brujula-closed", v: 1 }
+app -> host: { type: "rumbos:tour-done", v: 1, version: 1 }
+```
+
+- **`capabilities.brujula`** is present only when Brújula is on the page; the host then hides its icon. The panel still
+  opens at the bottom right when asked. `rumbos:brujula-open` has no fields, is ignored when the feature is off and
+  while an activity or the tutor is open, and `rumbos:host-brujula-closed` is its only answer.
+- **`capabilities.tour`** is always present: the host remembers the guided tour for the user, in the Moodle user
+  preference `format_rumbos_map_tour` (it follows the user to any browser; no table, no backend). `preferences.mapTour`
+  is the highest version of the tour the user finished or skipped (0 when never). The app shows the tour when its own
+  version is higher, and answers `rumbos:tour-done` when the user finishes or skips it. There is no reply; if saving fails
+  the tour is shown once more. The version is validated (a whole number from 1 to 99) and the value never goes down.
+  Without `capabilities.tour` (another host, local development) the app falls back to the browser's own storage.
 
 ### Virtual tutor (v5.10)
 
