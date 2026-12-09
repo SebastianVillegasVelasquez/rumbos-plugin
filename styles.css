@@ -171,8 +171,8 @@ body.format-rumbos-fullscreen-open {
 /*
  * Activity popup: an overlay over the map that frames the Moodle activity page.
  * It fills the window (or the window below the site header, when the host sets
- * --format-rumbos-popup-top) with a slim bar on top and the activity filling the
- * rest. Its height follows the visible viewport (--format-rumbos-popup-height is
+ * --format-rumbos-popup-top) with the activity: no bar, no title, only a small close
+ * button over the corner (.format-rumbos-overlay-close). Its height follows the visible viewport (--format-rumbos-popup-height is
  * set by the host module from visualViewport), so the on-screen keyboard does
  * not cover it.
  */
@@ -206,36 +206,70 @@ body.format-rumbos-fullscreen-open {
     }
 }
 
-.format-rumbos-popup-bar {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.25rem 0.75rem;
-    border-bottom: 1px solid #dee2e6;
-}
-
-.format-rumbos-popup-bar .btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-
-.format-rumbos-popup-title {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    font-size: 1rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .format-rumbos-popup-frame {
     display: block;
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;
     border: 0;
+}
+
+/*
+ * The close button of the activity popup and of the tutor overlay: a small X laid over the top-right corner of the
+ * content, so it takes no height. The button is 44 x 44 CSS px (a comfortable touch area) and only its 28 px disc
+ * is drawn. The disc is dark and translucent with a light ring and a white X, which reads on a light page and on a
+ * dark one. The corner is the usual place for a close control; it is one rule to move it (see docs/DESIGN-popup-full-bleed.md).
+ */
+.format-rumbos-overlay-close {
+    position: absolute;
+    top: max(2px, env(safe-area-inset-top, 0px));
+    right: max(2px, env(safe-area-inset-right, 0px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    background: transparent;
+    cursor: pointer;
+}
+
+.format-rumbos-overlay-close-disc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    background: rgba(33, 37, 41, 0.78);
+    transition: background-color 0.12s ease;
+}
+
+.format-rumbos-overlay-close:hover .format-rumbos-overlay-close-disc {
+    background: #000;
+}
+
+.format-rumbos-overlay-close:focus-visible {
+    outline: none;
+}
+
+.format-rumbos-overlay-close:focus-visible .format-rumbos-overlay-close-disc {
+    outline: 2px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 0 5px #0d6efd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .format-rumbos-overlay-close-disc {
+        transition: none;
+    }
 }
 
 body.format-rumbos-popup-open {
@@ -272,31 +306,6 @@ body.format-rumbos-popup-open {
     }
 }
 
-.format-rumbos-tutor-bar {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.25rem 0.75rem;
-    border-bottom: 1px solid #dee2e6;
-}
-
-.format-rumbos-tutor-bar .btn {
-    flex: 0 0 auto;
-    min-height: 44px;
-    white-space: nowrap;
-}
-
-.format-rumbos-tutor-title {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    font-size: 1rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .format-rumbos-tutor-frame {
     display: block;
     flex: 1 1 auto;
@@ -311,8 +320,8 @@ body.format-rumbos-tutor-open {
 
 /*
  * The activity page inside the popup (the body class is added by the popup_page
- * module, only when the window is the popup frame). The popup already shows the
- * title and the way back, so the site chrome goes: the top bar, the drawers, the
+ * module, only when the window is the popup frame). The popup shows no title
+ * of its own, so the site chrome goes: the top bar, the drawers, the
  * breadcrumb, the secondary tabs and the footer. The rules are all scoped to that
  * class, so no other page changes, and Moodle's own frames (H5P, the SCORM player,
  * editors) are separate documents that never get the class.

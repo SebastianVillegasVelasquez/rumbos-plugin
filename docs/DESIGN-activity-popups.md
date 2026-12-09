@@ -156,9 +156,9 @@ frame with no way back except the popup's own button. The popup page script ther
 
 ### Accessibility and small screens
 
-- `role="dialog"`, `aria-modal="true"`, labelled by the activity title; the iframe has a
+- `role="dialog"`, `aria-modal="true"`, named (`aria-label`) with the activity title, which is no longer drawn; the iframe has a
   title ("Activity: ...").
-- The visible **Back to the map** button is first in the tab order and receives the focus
+- The **Close** (X) button is first in the tab order and receives the focus
   on open. Invisible tab stops at both ends send the focus back into the dialog, and a
   `focusin` listener catches anything else.
 - The rest of the page gets the `inert` attribute while the dialog is open, so it can
