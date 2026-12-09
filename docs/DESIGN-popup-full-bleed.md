@@ -55,7 +55,7 @@ for a site where the embedded layout breaks an activity.
 4. **Styles** (`before_standard_head_html_generation`): one rule per configured selector,
    `body.format-rumbos-popup-page <selector>{display:none!important}`.
 5. **Overlay.** The iframe fills 100% of the overlay with no padding; the overlay's bar is
-   slim (title and **Back to the map**); on small screens it is a full-screen sheet. With the
+   absent: no bar and no title, only a small **Close** (X) over the corner (`overlay_close.js`); on small screens it is a full-screen sheet. With the
    position `below-site-header` the overlay starts at the bottom edge of the site header
    (selector from the settings), measured when the popup opens.
 
@@ -105,10 +105,18 @@ Recommended SCORM settings for the popup (the package's own page decides the res
   controls inside the package frame, so this one is read as the package's and is left alone. It was
   not seen in a real package here (see "Not verified").
 
-## Header: one row
+## No header
 
-The popup header is one slim row: the activity title on the left and **Back to the map** on the
-right, and nothing else (`popup.js`, unchanged). The second row came from the activity page inside
+The popup has no header at all. Until now it had one slim row (the activity title and **Back to the map**);
+the title and the bar are gone, and the activity takes the whole height. The only control is a **Close** (X)
+button laid over the content (`overlay_close.js`, `.format-rumbos-overlay-close` in `styles.css`): 44 x 44 CSS px
+of touch area around a 28 px disc, a dark translucent disc with a light ring and a white X so it reads on light and
+dark pages, a focus ring, and no transition under reduced motion. The tutor overlay uses the same button.
+The corner is the top right, the usual place for a close control. It is **not verified** against the real tutor
+or a real SCORM package (see "Not verified"): if it covers a control of the content, move it with the `top` and
+`right` of that one rule (and nothing else changes).
+
+The second row, below, is a different thing: it came from the activity page inside the frame, not from the popup. The second row came from the activity page inside
 the frame, not from the popup: Moodle's SCORM player prints a `d-flex flex-row-reverse mb-2` row with
 the **Exit activity** link before its `#scormpage` element. `styles.css` hides that row under the
 popup body class with `div:has(+ #scormpage) { display: none !important }` (the row has no class or

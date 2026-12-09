@@ -8,6 +8,15 @@ the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it
 
 ### Changed
 
+- **The activity popup and the tutor overlay have no bar and no title.** The white strip with the title on the left
+  and the **Back to the map** / **Close** button is gone, so the content uses the whole height. The only control is a
+  small **Close** (X) button over the top-right corner, with a 44 px touch area, enough contrast on light and dark
+  content, a visible focus ring and the accessible name "Close" / "Cerrar" (new string `overlayclose`; `backtomap` and
+  `tutorclose` are removed). The dialog is named by the activity title (`aria-label`). What happens when it closes is
+  untouched (`host.js`: the SCORM commit, the refresh of the completion state, the messages to the app), as are the
+  popup position and the "CSS selectors to hide inside the popup" settings, which never depended on the bar. The
+  `data-action` values (`rumbos-popup-close`, `rumbos-tutor-close`) are the same. The map's own **Exit full screen**
+  control (contract v5.4, 64 px in the corner) is not part of this and is unchanged.
 - **Behaviour change:** the welcome flow's entry quiz now passes only **strictly above** the course's threshold
   (`passedThreshold` is `percent > quizThreshold`, it was `>=`), the product rule and the service's. A student with exactly
   the threshold no longer passes, and with a threshold of 100 nobody passes (the setting takes whole numbers). Nothing

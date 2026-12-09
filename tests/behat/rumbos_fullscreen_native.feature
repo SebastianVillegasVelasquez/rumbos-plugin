@@ -40,7 +40,7 @@ Feature: The browser's own full screen and the activity popup
     And I switch to "rumbos-popup" iframe
     And I should see "A page body text"
     And I switch to the main frame
-    When I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
+    When I click on "Close" "button" in the ".format-rumbos-popup" "css_element"
     Then ".format-rumbos-popup" "css_element" should not exist
     And the browser's full screen should be on the Rumbos map
     And the Rumbos exit control should own the top-right corner of the screen

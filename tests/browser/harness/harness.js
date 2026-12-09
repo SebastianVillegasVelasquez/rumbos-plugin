@@ -36,7 +36,7 @@ const focus = focusModule ? focusModule.createFocus({
 
 const makePopup = () => new ActivityPopup({
     frameName: 'rumbos-popup',
-    backLabel: 'Back to the map',
+    closeLabel: 'Close',
     frameTitle: (title) => title,
     onClose: () => closeActivity('close'),
     onLoad: () => focus.noteLoaded(),

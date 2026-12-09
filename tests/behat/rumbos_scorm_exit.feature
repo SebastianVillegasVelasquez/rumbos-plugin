@@ -33,10 +33,11 @@ Feature: Leaving a SCORM activity from the popup
     When I switch to "rumbos-popup" iframe
     Then I should not see "Exit activity"
     And I switch to the main frame
-    And I should see "Back to the map" in the ".format-rumbos-popup" "css_element"
+    And "button[data-action='rumbos-popup-close'][aria-label='Close']" "css_element" should exist in the ".format-rumbos-popup" "css_element"
+    And ".format-rumbos-popup-bar" "css_element" should not exist
 
-  Scenario: Back to the map saves what the package reported before the popup closes
-    When I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
+  Scenario: Closing saves what the package reported before the popup closes
+    When I click on "Close" "button" in the ".format-rumbos-popup" "css_element"
     Then the Rumbos popup should close
     And the SCORM player in the Rumbos popup should have been told to commit
     And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
