@@ -27,6 +27,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {createCloseButton} from 'format_rumbos/overlay_close';
+
 const CLASSES = {
     ROOT: 'format-rumbos-tutor',
     BODY_OPEN: 'format-rumbos-tutor-open',
@@ -46,13 +48,11 @@ const CLASSES = {
 const FRAME_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
 const FRAME_ALLOW = "camera 'none'; microphone 'none'; geolocation 'none'";
 
-let counter = 0;
-
 export default class TutorOverlay {
     /**
      * @param {Object} params
-     * @param {string} params.title Accessible name of the dialog, also shown in its bar.
-     * @param {string} params.closeLabel Text of the visible close button.
+     * @param {string} params.title Accessible name of the dialog and of its frame (nothing of it is drawn).
+     * @param {string} params.closeLabel Accessible name of the close button.
      * @param {Function} params.onClose Called when the overlay has closed, whoever asked.
      */
     constructor({title, closeLabel, onClose}) {
@@ -90,8 +90,6 @@ export default class TutorOverlay {
         if (this.isOpen) {
             return;
         }
-        counter += 1;
-        const titleId = `format-rumbos-tutor-title-${counter}`;
         this.returnFocus = returnFocus;
 
         const root = document.createElement('div');
@@ -99,21 +97,13 @@ export default class TutorOverlay {
         root.dataset.region = 'rumbos-tutor';
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
-        root.setAttribute('aria-labelledby', titleId);
+        root.setAttribute('aria-label', this.title);
 
-        const bar = document.createElement('div');
-        bar.className = `${CLASSES.ROOT}-bar`;
-        const heading = document.createElement('h2');
-        heading.id = titleId;
-        heading.className = `${CLASSES.ROOT}-title`;
-        heading.textContent = this.title;
-        this.closeButton = document.createElement('button');
-        this.closeButton.type = 'button';
-        this.closeButton.className = 'btn btn-primary btn-sm';
-        this.closeButton.dataset.action = 'rumbos-tutor-close';
-        this.closeButton.textContent = this.closeLabel;
-        this.closeButton.addEventListener('click', () => this.close());
-        bar.append(heading, this.closeButton);
+        this.closeButton = createCloseButton({
+            label: this.closeLabel,
+            action: 'rumbos-tutor-close',
+            onClick: () => this.close(),
+        });
 
         const frame = document.createElement('iframe');
         frame.className = `${CLASSES.ROOT}-frame`;
@@ -128,7 +118,7 @@ export default class TutorOverlay {
         // Tabbing past either end of the dialog comes back into it (onFocusin covers the rest).
         const before = this.sentinel(() => frame.focus());
         const after = this.sentinel(() => this.closeButton.focus());
-        root.append(before, bar, frame, after);
+        root.append(before, this.closeButton, frame, after);
 
         mount.append(root);
         this.makeBackgroundInert(root);

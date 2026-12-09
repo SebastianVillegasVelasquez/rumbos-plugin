@@ -169,7 +169,7 @@ class RumbosHost {
         this.returnFocus = null;
         this.popup = null;
         this.strings = {
-            back: 'Back to the map', frameTitle: '{$a}', settingsBlocked: '', tutorTitle: 'Virtual tutor', tutorClose: 'Close',
+            overlayClose: 'Close', frameTitle: '{$a}', settingsBlocked: '', tutorTitle: 'Virtual tutor',
             activityLoadFailed: '',
         };
         this.overlayToken = 0;
@@ -230,14 +230,13 @@ class RumbosHost {
 
         this.setState('waiting');
         getStrings([
-            {key: 'backtomap', component: 'format_rumbos'},
+            {key: 'overlayclose', component: 'format_rumbos'},
             {key: 'popupframetitle', component: 'format_rumbos', param: '{$a}'},
             {key: 'settingsblocked', component: 'format_rumbos'},
             {key: 'tutortitle', component: 'format_rumbos'},
-            {key: 'tutorclose', component: 'format_rumbos'},
             {key: 'activityloadfailed', component: 'format_rumbos'},
-        ]).then(([back, frameTitle, settingsBlocked, tutorTitle, tutorClose, activityLoadFailed]) => {
-            this.strings = {back, frameTitle, settingsBlocked, tutorTitle, tutorClose, activityLoadFailed};
+        ]).then(([overlayClose, frameTitle, settingsBlocked, tutorTitle, activityLoadFailed]) => {
+            this.strings = {overlayClose, frameTitle, settingsBlocked, tutorTitle, activityLoadFailed};
             return true;
         }).catch(() => false);
         window.addEventListener('message', this.onMessage);
@@ -610,7 +609,7 @@ class RumbosHost {
         if (!this.tutor) {
             this.tutor = new TutorOverlay({
                 title: this.strings.tutorTitle,
-                closeLabel: this.strings.tutorClose,
+                closeLabel: this.strings.overlayClose,
                 onClose: () => this.send(hostTutorClosed()),
             });
         }
@@ -815,7 +814,7 @@ class RumbosHost {
     createPopup() {
         return new ActivityPopup({
             frameName: this.popupFrameName,
-            backLabel: this.strings.back,
+            closeLabel: this.strings.overlayClose,
             frameTitle: (title) => this.strings.frameTitle.replace('{$a}', () => title),
             onClose: () => this.requestClose(),
             onLoad: () => this.onPopupLoad(),
