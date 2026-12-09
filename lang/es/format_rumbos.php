@@ -173,6 +173,7 @@ $string['privacy:metadata:format_rumbos_audit:status'] = 'El estado HTTP que res
 $string['privacy:metadata:format_rumbos_audit:subject'] = 'La referencia seudónima del usuario en el enunciado.';
 $string['privacy:metadata:format_rumbos_audit:timecreated'] = 'Cuándo llegó el enunciado.';
 $string['privacy:metadata:format_rumbos_audit:userid'] = 'El id del usuario, una vez que el enunciado se asoció a uno.';
+$string['privacy:metadata:preference:maptour'] = 'La versión del recorrido guiado del mapa que el usuario terminó u omitió, para no mostrarlo de nuevo.';
 $string['privacy:metadata:format_rumbos_flow'] = 'Los pasos de un flujo de bienvenida de Rumbos que un usuario completó en un curso. Se guarda en Moodle y en ningún otro lugar.';
 $string['privacy:metadata:format_rumbos_flow:courseid'] = 'El id del curso al que pertenece el flujo.';
 $string['privacy:metadata:format_rumbos_flow:mapid'] = 'El id del mapa de Rumbos al que pertenece el flujo.';
