@@ -16,6 +16,9 @@
 /**
  * The activity popup: a modal dialog the host opens over the map, framing a Moodle activity page.
  *
+ * It has no bar and no title: the activity fills the window, and the only control is a small close button over its
+ * corner (see overlay_close.js). The dialog's name for assistive technology is the activity title.
+ *
  * It lives in the Moodle page (the parent of the Rumbos iframe), never inside the
  * Rumbos iframe: a Moodle frame nested under a cross-site ancestor risks
  * third-party-cookie treatment and a login screen.
@@ -28,6 +31,8 @@
  * @copyright  2026 OBJ Digital
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+import {createCloseButton} from 'format_rumbos/overlay_close';
 
 const CLASSES = {
     ROOT: 'format-rumbos-popup',
@@ -48,27 +53,25 @@ const CLASSES = {
 /** A visual viewport scale above this means the page is pinch-zoomed (a little room for rounding). */
 const ZOOMED_SCALE = 1.01;
 
-let counter = 0;
-
 export default class ActivityPopup {
     /**
      * @param {Object} params
      * @param {string} params.frameName Name of the activity iframe (the activity page checks it).
-     * @param {string} params.backLabel Text of the visible "back to the map" button.
+     * @param {string} params.closeLabel Accessible name of the close button.
      * @param {Function} params.frameTitle Builds the iframe title from the activity title.
      * @param {Function} params.onClose Called when the user asks to close (button or Escape).
      * @param {Function} params.onLoad Called after every navigation of the activity frame.
      */
-    constructor({frameName, backLabel, frameTitle, onClose, onLoad}) {
+    constructor({frameName, closeLabel, frameTitle, onClose, onLoad}) {
         this.frameName = frameName;
-        this.backLabel = backLabel;
+        this.closeLabel = closeLabel;
         this.frameTitle = frameTitle;
         this.onClose = onClose;
         this.onLoad = onLoad;
 
         this.root = null;
         this.frame = null;
-        this.backButton = null;
+        this.closeButton = null;
         this.inerted = [];
         this.returnFocus = null;
 
@@ -118,29 +121,19 @@ export default class ActivityPopup {
         if (this.isOpen) {
             return;
         }
-        counter += 1;
-        const titleId = `format-rumbos-popup-title-${counter}`;
         this.returnFocus = returnFocus;
 
         const root = document.createElement('div');
         root.className = CLASSES.ROOT;
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
-        root.setAttribute('aria-labelledby', titleId);
+        root.setAttribute('aria-label', title);
 
-        const bar = document.createElement('div');
-        bar.className = `${CLASSES.ROOT}-bar`;
-        const heading = document.createElement('h2');
-        heading.id = titleId;
-        heading.className = `${CLASSES.ROOT}-title`;
-        heading.textContent = title;
-        this.backButton = document.createElement('button');
-        this.backButton.type = 'button';
-        this.backButton.className = 'btn btn-primary btn-sm';
-        this.backButton.dataset.action = 'rumbos-popup-close';
-        this.backButton.textContent = this.backLabel;
-        this.backButton.addEventListener('click', () => this.onClose());
-        bar.append(heading, this.backButton);
+        this.closeButton = createCloseButton({
+            label: this.closeLabel,
+            action: 'rumbos-popup-close',
+            onClick: () => this.onClose(),
+        });
 
         const frame = document.createElement('iframe');
         frame.className = `${CLASSES.ROOT}-frame`;
@@ -154,8 +147,8 @@ export default class ActivityPopup {
 
         // Tabbing past either end of the dialog comes back into it (onFocusin covers the rest).
         const before = this.sentinel(() => frame.focus());
-        const after = this.sentinel(() => this.backButton.focus());
-        root.append(before, bar, frame, after);
+        const after = this.sentinel(() => this.closeButton.focus());
+        root.append(before, this.closeButton, frame, after);
 
         mount.append(root);
         this.placeBelow(root, headerSelector);
@@ -167,7 +160,7 @@ export default class ActivityPopup {
         document.addEventListener('focusin', this.onFocusin);
         window.visualViewport?.addEventListener('resize', this.onViewport);
         this.onViewport();
-        this.backButton.focus();
+        this.closeButton.focus();
     }
 
     /**
@@ -184,7 +177,7 @@ export default class ActivityPopup {
         this.root.remove();
         this.root = null;
         this.frame = null;
-        this.backButton = null;
+        this.closeButton = null;
         document.body.classList.remove(CLASSES.BODY_OPEN);
         this.inerted.forEach((element) => {
             element.inert = false;
@@ -267,7 +260,7 @@ export default class ActivityPopup {
      */
     onFocusin(event) {
         if (this.root && !this.root.contains(event.target)) {
-            this.backButton.focus();
+            this.closeButton.focus();
         }
     }
 
