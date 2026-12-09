@@ -27,12 +27,13 @@ Feature: Activity popups over the Rumbos map
     And the Rumbos app announces that it is ready
     And the Rumbos host should be ready
 
-  Scenario: An activity opens in a popup with a way back to the map
+  Scenario: An activity opens in a popup with no bar and a close button
     When the Rumbos app asks to open the activity "Page 1"
     Then ".format-rumbos-popup[role='dialog'][aria-modal='true']" "css_element" should exist
     And "iframe[name='rumbos-popup']" "css_element" should exist
-    And I should see "Page 1" in the ".format-rumbos-popup" "css_element"
-    And I should see "Back to the map" in the ".format-rumbos-popup" "css_element"
+    And ".format-rumbos-popup[aria-label='Page 1']" "css_element" should exist
+    And "button[data-action='rumbos-popup-close'][aria-label='Close']" "css_element" should exist in the ".format-rumbos-popup" "css_element"
+    And ".format-rumbos-popup-bar" "css_element" should not exist
 
   Scenario: The popup frames the activity page itself
     When the Rumbos app asks to open the activity "Page 1"
@@ -77,12 +78,12 @@ Feature: Activity popups over the Rumbos map
     When the activity "Page 2" is completed for "student1" in the background
     And I wait "20" seconds
     Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-suspend" last
-    And I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
+    And I click on "Close" "button" in the ".format-rumbos-popup" "css_element"
     And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
   Scenario: Closing the popup refreshes the state, then tells the app the overlay is gone
     Given the Rumbos app asks to open the activity "Page 1"
-    When I click on "Back to the map" "button" in the ".format-rumbos-popup" "css_element"
+    When I click on "Close" "button" in the ".format-rumbos-popup" "css_element"
     Then ".format-rumbos-popup" "css_element" should not exist
     And the Rumbos app should have been sent "rumbos:host-state, rumbos:host-overlay:false, rumbos:host-activity-closed, rumbos:host-resume" last
 
