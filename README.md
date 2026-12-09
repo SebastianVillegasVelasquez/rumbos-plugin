@@ -379,18 +379,18 @@ header and the navigation tabs, which Boost keeps at 830 px.
 
 ### Activity popups
 
-Activities open in a dialog over the map, with the activity title and a visible
-**Back to the map** button. Inside it the activity runs in Moodle's core as usual:
+Activities open in a dialog over the map that has no bar and no title: the activity fills the
+window, with a small **Close** (X) button over its top-right corner. Inside it the activity runs in Moodle's core as usual:
 assignments, quizzes, SCORM, H5P, lessons, forums, pages, files and URLs can be opened,
 used and submitted. When the user leaves (the button, the Escape key, or an activity's
 "Continue" / "Exit activity" that goes to the course page) the popup closes, the course
 state is refreshed and the app gets the new progress.
 
-- The header is one slim row: the activity title and **Back to the map**. Moodle's SCORM player
+- There is no header: the dialog's name for assistive technology is the activity title. Moodle's SCORM player
   prints its own **Exit activity** button in a row of its own; inside the popup that row is hidden,
   because it only repeated the way back. A button that belongs to a SCORM package itself (for
   example **TERMINAR CURSO** in a Rise or Storyline course) is the package's and is left alone.
-- **Back to the map** and Escape save a SCORM package's progress before closing: the host
+- **Close** and Escape save a SCORM package's progress before closing: the host
   tells the player's API adapter to commit what the package has set, waits for the answer (at most
   4 seconds) and closes. If the commit is refused or times out the popup still closes and the
   reason is logged to the browser console. Other modules close at once. See
@@ -643,7 +643,7 @@ report a vulnerability.
   not deliver key presses from inside an iframe to the page that contains it. The
   **Exit full screen** button in the top-right corner always works.
 - **Escape closes the popup from inside an activity only when nothing in the activity
-  uses it** (an open Moodle dialog keeps it). The **Back to the map** button always works.
+  uses it** (an open Moodle dialog keeps it). The **Close** button always works.
 - **The Moodle site must not strip `Sec-Fetch-*` headers** for the popup to look tidy
   (see [Activity popups](#activity-popups)).
 - The height options are the only course-level options; the map itself is not stored in Moodle.
