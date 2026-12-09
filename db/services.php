@@ -33,6 +33,13 @@ $functions = [
         'ajax' => true,
         'loginrequired' => true,
     ],
+    'format_rumbos_set_map_tour' => [
+        'classname' => \format_rumbos\external\set_map_tour::class,
+        'description' => 'Remembers that the current user finished or skipped the map guided tour.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
     'format_rumbos_get_course_stats' => [
         'classname' => \format_rumbos\external\get_course_stats::class,
         'description' => 'Returns how many tracked students completed each activity, for map editors. Aggregates only.',
