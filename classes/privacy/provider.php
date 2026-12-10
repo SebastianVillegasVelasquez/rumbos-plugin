@@ -115,7 +115,6 @@ class provider implements
             'passed' => 'privacy:metadata:format_rumbos_mirror_attempt:passed',
             'timefinished' => 'privacy:metadata:format_rumbos_mirror_attempt:timefinished',
         ], 'privacy:metadata:format_rumbos_mirror_attempt');
-        $collection->add_user_preference(map_tour::PREFERENCE, 'privacy:metadata:preference:maptour');
         $collection->add_subsystem_link('core_completion', [], 'privacy:metadata:autocomplete');
 
         $collection->add_external_location_link('rumbos', [
@@ -128,6 +127,7 @@ class provider implements
             'assessment' => 'privacy:metadata:rumbos:assessment',
             'progress' => 'privacy:metadata:rumbos:progress',
         ], 'privacy:metadata:rumbos');
+        $collection->add_user_preference(map_tour::PREFERENCE, 'privacy:metadata:preference:maptour');
 
         return $collection;
     }

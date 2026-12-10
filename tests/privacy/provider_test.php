@@ -70,7 +70,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     public function test_metadata_declares_the_table_and_the_external_location(): void {
         $items = provider::get_metadata(new collection('format_rumbos'))->get_collection();
 
-        $this->assertCount(6, $items);
+        $this->assertCount(7, $items);
         $strings = get_string_manager();
 
         $table = $items[0];
@@ -129,6 +129,11 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         foreach (['format_rumbos_result', 'format_rumbos_audit', 'format_rumbos_mirror_attempt'] as $name) {
             $this->assertStringContainsString('NEEDS LEGAL REVIEW', get_string('privacy:metadata:' . $name, 'format_rumbos'));
         }
+
+        $tour = $items[6];
+        $this->assertInstanceOf(\core_privacy\local\metadata\types\user_preference::class, $tour);
+        $this->assertSame('format_rumbos_map_tour', $tour->get_name());
+        $this->assertTrue($strings->string_exists($tour->get_summary(), 'format_rumbos'));
 
         foreach ([$table, $results, $audit, $mirror, $location] as $item) {
             foreach ($item->get_privacy_fields() as $identifier) {
