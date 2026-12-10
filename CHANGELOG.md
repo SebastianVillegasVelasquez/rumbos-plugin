@@ -6,6 +6,17 @@ Not released: there is no tag after `v0.2.0`, and everything under this heading,
 the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it needs is in
 [docs/RELEASE.md](docs/RELEASE.md#releasing-what-is-unreleased-now).
 
+### Added
+
+- **Brújula is a button of the map, not a bubble over it (host contract v5.14).** On a Rumbos course page the host hides
+  the Brújula icon, which covered the map's bottom-right buttons, and the app offers Brújula in its toolbox. The host
+  opens and minimizes the panel through the attribute and the events documented in `local_brujula`; nothing changes
+  when Brújula is not on the page. New messages: `rumbos:brujula-open`, `rumbos:host-brujula-closed`.
+- **The guided tour is remembered per user, in Moodle (host contract v5.14).** New web service
+  `format_rumbos_set_map_tour` and user preference `format_rumbos_map_tour` (declared in the privacy provider), sent to
+  the app in `host-init` as `preferences.mapTour`; new message `rumbos:tour-done`. `version.php` goes up so Moodle
+  registers the function: run the site upgrade after installing.
+
 ### Changed
 
 - **The activity popup and the tutor overlay have no bar and no title.** The white strip with the title on the left

@@ -199,6 +199,7 @@ $string['privacy:metadata:format_rumbos_result:purpose'] = 'Si el resultado es d
 $string['privacy:metadata:format_rumbos_result:timeapplied'] = 'Cuándo Moodle aplicó el resultado.';
 $string['privacy:metadata:format_rumbos_result:timefinished'] = 'Cuándo el usuario terminó el intento.';
 $string['privacy:metadata:format_rumbos_result:userid'] = 'El id del usuario al que pertenece el resultado.';
+$string['privacy:metadata:preference:maptour'] = 'La versión del recorrido guiado del mapa que el usuario terminó u omitió, para no mostrarlo de nuevo.';
 $string['privacy:metadata:rumbos'] = 'El servicio Rumbos, un sistema externo operado fuera de Moodle, recibe los datos siguientes cuando un usuario abre una página de curso Rumbos, y conserva lo que el usuario hace en la aplicación. También envía resultados de vuelta a este sitio, que se conservan como se describe en las tablas de arriba. Las solicitudes de exportación o eliminación de lo que conserva el servicio deben dirigirse a su operador: Moodle no tiene un canal para reenviarlas y no conserva ninguna copia. REQUIERE REVISIÓN LEGAL.';
 $string['privacy:metadata:rumbos:assessment'] = 'Resultados de pruebas de entrada y exámenes finales, con las respuestas, la hora y el perfil por secciones. El servicio los conserva sin eliminación automática porque respaldan un certificado. REQUIERE REVISIÓN LEGAL: el periodo de retención no está decidido y eliminarlos es un procedimiento del administrador del servicio.';
 $string['privacy:metadata:rumbos:courseid'] = 'El id del curso que se abre.';

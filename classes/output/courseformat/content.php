@@ -26,6 +26,7 @@ use format_rumbos\local\level_decision;
 use format_rumbos\local\level_gate;
 use format_rumbos\local\level_message;
 use format_rumbos\local\map_size;
+use format_rumbos\local\map_tour;
 use format_rumbos\local\popup;
 use renderer_base;
 
@@ -114,6 +115,7 @@ class content extends content_base {
                 'newTabModules' => popup::get_newtab_modules(),
                 'pollModules' => popup::get_poll_modules(),
                 'tutorUrl' => (string) config::get_tutor_url(),
+                'mapTour' => map_tour::done_version(),
             ]]);
         }
 

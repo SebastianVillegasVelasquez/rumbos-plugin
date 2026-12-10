@@ -199,6 +199,7 @@ $string['privacy:metadata:format_rumbos_result:purpose'] = 'Whether the result i
 $string['privacy:metadata:format_rumbos_result:timeapplied'] = 'When Moodle applied the result.';
 $string['privacy:metadata:format_rumbos_result:timefinished'] = 'When the user finished the attempt.';
 $string['privacy:metadata:format_rumbos_result:userid'] = 'The id of the user the result belongs to.';
+$string['privacy:metadata:preference:maptour'] = 'The version of the guided map tour that the user finished or skipped, so that it is not shown again.';
 $string['privacy:metadata:rumbos'] = 'The Rumbos service, an external system operated outside Moodle, receives the data below when a user opens a Rumbos course page, and it keeps what the user does in the app. It also sends results back to this site, which are kept as described for the tables above. Requests to export or delete what the service keeps must be directed to the operator of the service: Moodle has no channel to forward them, and holds no copy of it. NEEDS LEGAL REVIEW.';
 $string['privacy:metadata:rumbos:assessment'] = 'Results of check-in and final exams, with the answers, the time and the section profile. The service keeps them without an automatic deletion because they back a certificate. NEEDS LEGAL REVIEW: the retention period is not decided and deleting them is an administrator\'s procedure of the service.';
 $string['privacy:metadata:rumbos:courseid'] = 'The id of the course being opened.';

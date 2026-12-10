@@ -39,6 +39,8 @@ export const MESSAGE = {
     REQUEST_QUIZ_RESULT: 'rumbos:request-quiz-result',
     FLOW_RESET: 'rumbos:flow-reset',
     TUTOR_OPEN: 'rumbos:tutor-open',
+    BRUJULA_OPEN: 'rumbos:brujula-open',
+    TOUR_DONE: 'rumbos:tour-done',
     REQUEST_ACTIVITIES: 'rumbos:request-activities',
     ACTIVITY_OPEN: 'rumbos:activity-open',
     ERROR: 'rumbos:error',
@@ -53,6 +55,7 @@ export const MESSAGE = {
     HOST_FLOW_PROGRESS: 'rumbos:host-flow-progress',
     HOST_QUIZ_RESULT: 'rumbos:host-quiz-result',
     TUTOR_CLOSED: 'rumbos:host-tutor-closed',
+    BRUJULA_CLOSED: 'rumbos:host-brujula-closed',
     HOST_ACTIVITIES: 'rumbos:host-activities',
     HOST_ACTIVITY_OPENED: 'rumbos:host-activity-opened',
     HOST_ACTIVITY_OPEN_FAILED: 'rumbos:host-activity-open-failed',
@@ -147,6 +150,16 @@ const cleanDetail = (detail) => {
  * @param {*} cmid
  * @returns {boolean}
  */
+const MAX_TOUR_VERSION = 99;
+
+/**
+ * Whether a value is a version of the map tour the host may record.
+ *
+ * @param {*} version
+ * @returns {boolean}
+ */
+const isTourVersion = (version) => Number.isSafeInteger(version) && version >= 1 && version <= MAX_TOUR_VERSION;
+
 const isCmid = (cmid) => Number.isSafeInteger(cmid) && cmid > 0;
 
 /**
@@ -204,6 +217,9 @@ const APP_MESSAGE_PARSERS = {
     [MESSAGE.FLOW_RESET]: (data) => isMapId(data.mapId) ? {type: data.type, mapId: data.mapId} : null,
     // No fields at all (contract v5.10): the address of the tutor is never the app's to give.
     [MESSAGE.TUTOR_OPEN]: (data) => ({type: data.type}),
+    // Contract v5.14: no fields; Brujula is the site's, and the host decides whether it is there.
+    [MESSAGE.BRUJULA_OPEN]: (data) => ({type: data.type}),
+    [MESSAGE.TOUR_DONE]: (data) => isTourVersion(data.version) ? {type: data.type, version: data.version} : null,
     // Contract v5.11: no fields on the list request; the activity is only ever named by its id, never by an address.
     [MESSAGE.REQUEST_ACTIVITIES]: (data) => ({type: data.type}),
     [MESSAGE.ACTIVITY_OPEN]: (data) => isCmid(data.cmid) ? {type: data.type, cmid: data.cmid} : null,
@@ -244,12 +260,14 @@ export const parseAppMessage = (event, {appOrigin, frameWindow}) => {
  *
  * `capabilities` (contract v5.10) lists what the host can do for the app, and only names the features that are on: an
  * app that does not know the field ignores it, and one that finds a feature missing must not offer it.
+ * `preferences` (contract v5.14) carries what the host remembers for the user: `mapTour`, the version of the guided tour
+ * they last finished or skipped (0 when never).
  *
  * @param {{mode: string, locale: string, courseId: number, courseName: string, assertion: string, state: Object,
  *     capabilities?: Object}} init
  * @returns {Object}
  */
-export const hostInit = ({mode, locale, courseId, courseName, assertion, state, capabilities = {}}) => ({
+export const hostInit = ({mode, locale, courseId, courseName, assertion, state, capabilities = {}, preferences = {}}) => ({
     type: MESSAGE.HOST_INIT,
     v: PROTOCOL_VERSION,
     mode,
@@ -259,6 +277,7 @@ export const hostInit = ({mode, locale, courseId, courseName, assertion, state, 
     assertion,
     state,
     capabilities,
+    preferences,
 });
 
 /**
@@ -433,6 +452,13 @@ export const hostQuizResultError = (cmid, error) => ({
 export const hostTutorClosed = () => ({type: MESSAGE.TUTOR_CLOSED, v: PROTOCOL_VERSION});
 
 /**
+ * The message that tells the app the Brujula chat panel was minimized (contract v5.14).
+ *
+ * @returns {Object}
+ */
+export const hostBrujulaClosed = () => ({type: MESSAGE.BRUJULA_CLOSED, v: PROTOCOL_VERSION});
+
+/**
  * The host-activities message: the activities of the course a flow step may show (contract v5.11).
  *
  * It is built field by field from what Moodle answered, and carries no address of any kind.
@@ -523,11 +549,14 @@ export const hostResume = () => ({type: MESSAGE.HOST_RESUME, v: PROTOCOL_VERSION
 /**
  * What the host can do for the app, for host-init (contract v5.10 and v5.11): only the features that are on.
  *
- * @param {{tutor: boolean, canEdit: boolean}} features Whether the tutor is configured, and whether the user may edit the map.
+ * @param {{tutor: boolean, canEdit: boolean, brujula?: boolean}} features Whether the tutor is configured, whether the user may
+ *     edit the map, and whether the Brujula assistant is on the page (contract v5.14).
  * @returns {Object} Never has a key set to false: an absent key means off.
  */
-export const hostCapabilities = ({tutor, canEdit}) => ({
+export const hostCapabilities = ({tutor, canEdit, brujula = false}) => ({
     ...(tutor ? {tutor: true} : {}),
+    ...(brujula ? {brujula: true} : {}),
+    tour: true,
     ...(canEdit ? {activities: true} : {}),
     activity: true,
     suspend: true,

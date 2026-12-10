@@ -25,6 +25,7 @@ use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use format_rumbos\local\flow_progress;
+use format_rumbos\local\map_tour;
 use format_rumbos\local\mirror\mirror_store;
 use format_rumbos\local\result_store;
 
@@ -59,7 +60,8 @@ use format_rumbos\local\result_store;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Declares what Moodle stores and what is sent to the external Rumbos service.
      *
@@ -125,8 +127,26 @@ class provider implements
             'assessment' => 'privacy:metadata:rumbos:assessment',
             'progress' => 'privacy:metadata:rumbos:progress',
         ], 'privacy:metadata:rumbos');
+        $collection->add_user_preference(map_tour::PREFERENCE, 'privacy:metadata:preference:maptour');
 
         return $collection;
+    }
+
+    /**
+     * Exports which version of the map tour the user finished.
+     *
+     * @param int $userid
+     */
+    public static function export_user_preferences(int $userid) {
+        $version = get_user_preferences(map_tour::PREFERENCE, null, $userid);
+        if ($version !== null) {
+            writer::export_user_preference(
+                'format_rumbos',
+                map_tour::PREFERENCE,
+                (int) $version,
+                get_string('privacy:metadata:preference:maptour', 'format_rumbos')
+            );
+        }
     }
 
     /**
