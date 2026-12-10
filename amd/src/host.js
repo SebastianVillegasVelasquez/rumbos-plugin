@@ -343,15 +343,6 @@ class RumbosHost {
             case MESSAGE.REQUEST_QUIZ_RESULT:
                 this.answerQuizResult(message.cmid);
                 break;
-            case MESSAGE.TUTOR_OPEN:
-                this.openTutor();
-                break;
-            case MESSAGE.BRUJULA_OPEN:
-                this.openBrujula();
-                break;
-            case MESSAGE.TOUR_DONE:
-                this.recordTour(message.version);
-                break;
             case MESSAGE.ERROR:
                 this.degrade('apperror', message.code, message.detail);
                 break;
@@ -362,8 +353,33 @@ class RumbosHost {
                 this.degrade('nocontent', message.reason);
                 break;
             default:
-                this.onActivityMessage(message);
+                if (!this.onCompanionMessage(message)) {
+                    this.onActivityMessage(message);
+                }
         }
+    }
+
+    /**
+     * The messages about what lives next to the map: the tutor, Brujula and the guided tour.
+     *
+     * @param {Object} message Parsed message from the app.
+     * @returns {boolean} Whether the message was one of these.
+     */
+    onCompanionMessage(message) {
+        switch (message.type) {
+            case MESSAGE.TUTOR_OPEN:
+                this.openTutor();
+                break;
+            case MESSAGE.BRUJULA_OPEN:
+                this.openBrujula();
+                break;
+            case MESSAGE.TOUR_DONE:
+                this.recordTour(message.version);
+                break;
+            default:
+                return false;
+        }
+        return true;
     }
 
     /**

@@ -60,8 +60,8 @@ use format_rumbos\local\result_store;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\user_preference_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Declares what Moodle stores and what is sent to the external Rumbos service.
      *
@@ -133,12 +133,6 @@ class provider implements
     }
 
     /**
-     * The course contexts in which the user has a step, a result or an audit row.
-     *
-     * @param int $userid
-     * @return contextlist
-     */
-    /**
      * Exports which version of the map tour the user finished.
      *
      * @param int $userid
@@ -155,6 +149,12 @@ class provider implements
         }
     }
 
+    /**
+     * The course contexts in which the user has a step, a result or an audit row.
+     *
+     * @param int $userid
+     * @return contextlist
+     */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
         $contextlist->add_from_sql(
