@@ -47,6 +47,7 @@ import {
     hostActivityClosed,
     hostActivityOpenFailed,
     hostActivityOpened,
+    hostBrujulaClosed,
     hostCapabilities,
     hostFlowProgress,
     hostFlowProgressError,
@@ -79,6 +80,17 @@ const SELECTORS = {
     NOTICE: '[data-region="rumbos-notice"]',
     ACTIVITY_LIST: '[data-region="rumbos-activity-list"]',
     EXIT_FULLSCREEN: '[data-action="rumbos-exit-fullscreen"]',
+};
+
+/**
+ * How a host page drives the Brujula bubble (local_brujula, docs in its README): an attribute that hides its icon and
+ * events that open it and tell when it was minimized. It works without importing the other plugin.
+ */
+const BRUJULA = {
+    HOST_ID: 'brujula-widget-host',
+    LAUNCHER_ATTRIBUTE: 'data-brujula-launcher',
+    OPEN_EVENT: 'brujula:open',
+    CLOSED_EVENT: 'brujula:closed',
 };
 
 const CLASSES = {
@@ -127,17 +139,22 @@ class RumbosHost {
      * @param {string} [params.popupHeaderSelector] The site header the popup sits below, or empty for the whole window.
      * @param {boolean} [params.popupSession] Whether to mark the session for the popup (the activity pages drop the site chrome).
      * @param {string} [params.tutorUrl] The site's virtual tutor, from the admin setting; empty when the feature is off.
+     * @param {number} [params.mapTour] The version of the map's guided tour the user last finished or skipped; 0 when never.
      */
     constructor({
         courseId, courseName = '', appOrigin, mode, size = {mode: 'viewport', min: 0, max: Infinity}, canEdit = false,
         locale, timeoutMs, wwwroot, popupFrameName, newTabModules, pollModules = [], popupHeaderSelector = '', popupSession = true,
-        tutorUrl = '',
+        tutorUrl = '', mapTour = 0,
     }) {
         this.courseId = courseId;
         this.courseName = courseName;
         this.appOrigin = appOrigin;
         this.mode = mode;
         this.canEdit = canEdit;
+        this.mapTour = mapTour;
+        this.brujulaOn = false;
+        this.brujulaOpen = false;
+        this.onBrujulaClosed = this.onBrujulaClosed.bind(this);
         this.size = size;
         this.aspectRatio = null;
         this.resizeObserver = null;
@@ -326,9 +343,6 @@ class RumbosHost {
             case MESSAGE.REQUEST_QUIZ_RESULT:
                 this.answerQuizResult(message.cmid);
                 break;
-            case MESSAGE.TUTOR_OPEN:
-                this.openTutor();
-                break;
             case MESSAGE.ERROR:
                 this.degrade('apperror', message.code, message.detail);
                 break;
@@ -339,8 +353,33 @@ class RumbosHost {
                 this.degrade('nocontent', message.reason);
                 break;
             default:
-                this.onActivityMessage(message);
+                if (!this.onCompanionMessage(message)) {
+                    this.onActivityMessage(message);
+                }
         }
+    }
+
+    /**
+     * The messages about what lives next to the map: the tutor, Brujula and the guided tour.
+     *
+     * @param {Object} message Parsed message from the app.
+     * @returns {boolean} Whether the message was one of these.
+     */
+    onCompanionMessage(message) {
+        switch (message.type) {
+            case MESSAGE.TUTOR_OPEN:
+                this.openTutor();
+                break;
+            case MESSAGE.BRUJULA_OPEN:
+                this.openBrujula();
+                break;
+            case MESSAGE.TOUR_DONE:
+                this.recordTour(message.version);
+                break;
+            default:
+                return false;
+        }
+        return true;
     }
 
     /**
@@ -516,6 +555,7 @@ class RumbosHost {
     init() {
         return Promise.all([this.refreshState(), this.fetchAssertion()])
             .then(([state, assertion]) => {
+                this.adoptBrujula();
                 this.lastPushed = this.signature(state);
                 this.send(hostInit({
                     mode: this.mode,
@@ -525,6 +565,7 @@ class RumbosHost {
                     assertion,
                     state,
                     capabilities: this.capabilities(),
+                    preferences: {mapTour: this.mapTour},
                 }));
                 this.setState('ready');
                 return true;
@@ -538,7 +579,73 @@ class RumbosHost {
      * @returns {Object}
      */
     capabilities() {
-        return hostCapabilities({tutor: Boolean(this.tutorUrl), canEdit: this.canEdit});
+        return hostCapabilities({tutor: Boolean(this.tutorUrl), canEdit: this.canEdit, brujula: this.brujulaOn});
+    }
+
+    /**
+     * Takes over the Brujula assistant's launcher when the page has it (contract v5.14).
+     *
+     * The floating icon would sit on top of the map's own buttons, so the app offers Brujula as one of its buttons
+     * and this hides the icon. Brujula is another plugin: nothing here depends on it, and when its host element is
+     * not on the page the app is simply not told about it.
+     */
+    adoptBrujula() {
+        if (this.brujulaOn || !document.getElementById(BRUJULA.HOST_ID)) {
+            return;
+        }
+        this.brujulaOn = true;
+        document.documentElement.setAttribute(BRUJULA.LAUNCHER_ATTRIBUTE, 'hidden');
+        window.addEventListener(BRUJULA.CLOSED_EVENT, this.onBrujulaClosed);
+    }
+
+    /**
+     * Gives the icon back and stops listening, when the app is gone.
+     */
+    releaseBrujula() {
+        if (!this.brujulaOn) {
+            return;
+        }
+        this.brujulaOn = false;
+        this.brujulaOpen = false;
+        document.documentElement.removeAttribute(BRUJULA.LAUNCHER_ATTRIBUTE);
+        window.removeEventListener(BRUJULA.CLOSED_EVENT, this.onBrujulaClosed);
+    }
+
+    /**
+     * Opens the Brujula chat panel when the app asks. The request has no fields.
+     *
+     * It is ignored when the page has no Brujula, and while an overlay is open (the app is not in front of the user).
+     */
+    openBrujula() {
+        if (!this.brujulaOn || this.popup?.isOpen || this.popupPending || this.tutor?.isOpen) {
+            return;
+        }
+        this.brujulaOpen = true;
+        window.dispatchEvent(new Event(BRUJULA.OPEN_EVENT));
+    }
+
+    /**
+     * The panel was minimized: tell the app, which gives the focus back to its button. Only after it was asked to open.
+     */
+    onBrujulaClosed() {
+        if (!this.brujulaOpen) {
+            return;
+        }
+        this.brujulaOpen = false;
+        this.send(hostBrujulaClosed());
+    }
+
+    /**
+     * Remembers, for the user, that they finished or skipped a version of the map's guided tour.
+     *
+     * There is no answer: the app already moved on, and if this fails the tour is shown once more.
+     *
+     * @param {number} version
+     */
+    recordTour(version) {
+        this.mapTour = Math.max(this.mapTour, version);
+        Ajax.call([{methodname: 'format_rumbos_set_map_tour', args: {courseid: this.courseId, version}}])[0]
+            .catch((error) => Log.debug(`format_rumbos/host: the tour was not saved (${error?.message ?? error})`));
     }
 
     /**
@@ -1150,6 +1257,7 @@ class RumbosHost {
         this.setFullscreen(false);
         // The app is gone: nothing to tell it, and the page must not be left behind a dialog.
         this.tutor?.close();
+        this.releaseBrujula();
         window.removeEventListener('message', this.onMessage);
 
         this.frameWrap?.classList.add(CLASSES.HIDDEN);

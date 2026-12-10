@@ -150,15 +150,15 @@ describe('the replies about opening an activity', () => {
 
 describe('capabilities in host-init (v5.10 and v5.11)', () => {
     it('a student is told about activity and not about activities', () => {
-        assert.deepEqual(hostCapabilities({tutor: false, canEdit: false}), {activity: true, suspend: true});
+        assert.deepEqual(hostCapabilities({tutor: false, canEdit: false}), {tour: true, activity: true, suspend: true});
     });
 
     it('an editor is told about both', () => {
-        assert.deepEqual(hostCapabilities({tutor: false, canEdit: true}), {activities: true, activity: true, suspend: true});
+        assert.deepEqual(hostCapabilities({tutor: false, canEdit: true}), {activities: true, tour: true, activity: true, suspend: true});
     });
 
     it('the tutor is announced only when configured, and nothing is ever set to false', () => {
-        assert.deepEqual(hostCapabilities({tutor: true, canEdit: true}), {tutor: true, activities: true, activity: true, suspend: true});
+        assert.deepEqual(hostCapabilities({tutor: true, canEdit: true}), {tutor: true, activities: true, tour: true, activity: true, suspend: true});
         for (const features of [{tutor: false, canEdit: false}, {tutor: true, canEdit: false}, {tutor: false, canEdit: true}]) {
             assert.equal(Object.values(hostCapabilities(features)).includes(false), false);
         }
@@ -169,7 +169,7 @@ describe('capabilities in host-init (v5.10 and v5.11)', () => {
             mode: 'student', locale: 'es', courseId: 2, courseName: 'Ruta', assertion: 'jws', state: {},
             capabilities: hostCapabilities({tutor: false, canEdit: false}),
         });
-        assert.deepEqual(init.capabilities, {activity: true, suspend: true});
+        assert.deepEqual(init.capabilities, {tour: true, activity: true, suspend: true});
     });
 });
 
