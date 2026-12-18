@@ -598,7 +598,7 @@ JS;
      * Completes an activity for a user the way a package reporting from inside its own frame would:
      * Moodle changes, and no page of the activity is loaded.
      *
-     * @When /^the activity "(?P<name_string>(?:[^"]|\\")*)" is completed for "(?P<username_string>(?:[^"]|\\")*)" in the background$/
+     * @When /^the activity "(?P<name_string>[^"]*)" is completed for "(?P<username_string>[^"]*)" in the background$/
      * @param string $name Activity name.
      * @param string $username
      */

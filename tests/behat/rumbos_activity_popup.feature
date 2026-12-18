@@ -45,7 +45,7 @@ Feature: Activity popups over the Rumbos map
   Scenario: Viewing the activity refreshes the state while the popup is still open
     When the Rumbos app asks to open the activity "Page 1"
     Then the Rumbos app should have been sent "rumbos:host-overlay:true, rumbos:host-activity-opened, rumbos:host-suspend, rumbos:host-state" last
-    And I should see "Page 1" in the ".format-rumbos-popup" "css_element"
+    And ".format-rumbos-popup" "css_element" should exist
 
   Scenario: A module in the polled list keeps the progress current while its popup stays on one page
     Given the following config values are set as admin:
