@@ -32,6 +32,8 @@
 
 define('NO_DEBUG_DISPLAY', true);
 
+// The login check is made below by hand: this answers a fetch, so it must refuse with a status, not redirect to a login page.
+// phpcs:ignore moodle.Files.RequireLogin.Missing
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->dirroot . '/mod/resource/lib.php');
 require_once($CFG->libdir . '/completionlib.php');
@@ -41,11 +43,7 @@ use format_rumbos\local\access;
 use format_rumbos\local\flow_activities;
 use format_rumbos\local\flow_embed;
 
-/**
- * Ends the request with a status and no body the app could take for a file.
- *
- * @param int $status
- */
+// Ends the request with a status and no body the app could take for a file.
 $refuse = static function (int $status): never {
     http_response_code($status);
     header('Content-Type: text/plain; charset=utf-8');
