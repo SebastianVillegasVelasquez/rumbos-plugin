@@ -18,6 +18,8 @@ namespace format_rumbos\local;
 
 use Firebase\JWT\JWT;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/../fixtures/result_testcase.php');
 
 /**
