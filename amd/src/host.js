@@ -27,6 +27,7 @@
  */
 
 import Ajax from 'core/ajax';
+import Config from 'core/config';
 import Log from 'core/log';
 import {addNotification} from 'core/notification';
 import {getString, getStrings} from 'core/str';
@@ -45,6 +46,8 @@ import {
     hostActivities,
     hostActivitiesError,
     hostActivityClosed,
+    hostActivityEmbedFailed,
+    hostActivityEmbedded,
     hostActivityOpenFailed,
     hostActivityOpened,
     hostBrujulaClosed,
@@ -61,10 +64,13 @@ import {
     hostQuizResultError,
     hostStats,
     hostStatsError,
+    embedReasonForStatus,
+    embedTransfer,
     hasActivity,
     hostState,
     hostTutorClosed,
     isCourseViewUrl,
+    isEmbedType,
     parseAppMessage,
     parsePopupMessage,
     resolveActivityTarget,
@@ -175,6 +181,8 @@ class RumbosHost {
         this.closing = false;
         // The one record of which activity is open in the overlay, whoever opened it (contract v5.12).
         this.activity = createActivitySession();
+        // The activity whose file the app was given to show inside its own page (contract v5.15), until it closes it.
+        this.embeddedCmid = null;
         // The focus mode of the page, made when the frame is found (see start()).
         this.focus = null;
 
@@ -392,6 +400,10 @@ class RumbosHost {
             this.answerActivities();
         } else if (message.type === MESSAGE.ACTIVITY_OPEN) {
             this.openFlowActivity(message.cmid);
+        } else if (message.type === MESSAGE.ACTIVITY_EMBED) {
+            this.embedFlowActivity(message.cmid);
+        } else if (message.type === MESSAGE.ACTIVITY_EMBED_DONE) {
+            this.embedDone(message.cmid);
         }
     }
 
@@ -579,7 +591,7 @@ class RumbosHost {
      * @returns {Object}
      */
     capabilities() {
-        return hostCapabilities({tutor: Boolean(this.tutorUrl), canEdit: this.canEdit, brujula: this.brujulaOn});
+        return hostCapabilities({tutor: Boolean(this.tutorUrl), canEdit: this.canEdit, brujula: this.brujulaOn, embed: true});
     }
 
     /**
@@ -704,6 +716,94 @@ class RumbosHost {
     }
 
     /**
+     * Gives the app the file of an activity to show inside its own page, when it asks (contract v5.15).
+     *
+     * The app names the activity by its course module id and nothing else. The bytes come from the plugin's embed page
+     * (same origin, with the student's session), which applies Moodle's own checks and records the view as opening the
+     * resource does. The app is told only the type, the name and the bytes, or why not: it then falls back to the
+     * overlay for anything it cannot show. No overlay opens, so the map stays where it is.
+     *
+     * @param {number} cmid
+     */
+    async embedFlowActivity(cmid) {
+        if (this.popup?.isOpen || this.popupPending || this.tutor?.isOpen) {
+            return;
+        }
+        const file = await this.fetchEmbeddedFile(cmid);
+        const message = file.error ? null : hostActivityEmbedded(cmid, file);
+        if (!message) {
+            this.send(hostActivityEmbedFailed(cmid, file.error ?? 'unsupported'));
+            return;
+        }
+        this.embeddedCmid = cmid;
+        this.send(message, embedTransfer(message));
+    }
+
+    /**
+     * Reads the file of a resource from the plugin's embed page.
+     *
+     * @param {number} cmid
+     * @returns {Promise<{type: string, name: string, data: ArrayBuffer}|{error: string}>}
+     */
+    async fetchEmbeddedFile(cmid) {
+        const url = new URL('/course/format/rumbos/embed.php', this.siteOrigin + this.wwwrootPath());
+        url.searchParams.set('id', String(cmid));
+        url.searchParams.set('sesskey', Config.sesskey);
+        try {
+            const response = await fetch(url, {credentials: 'same-origin', redirect: 'error', cache: 'no-store'});
+            if (!response.ok) {
+                return {error: embedReasonForStatus(response.status)};
+            }
+            const type = (response.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+            if (!isEmbedType(type)) {
+                return {error: 'unsupported'};
+            }
+            let name = '';
+            try {
+                name = decodeURIComponent(response.headers.get('X-Rumbos-File-Name') ?? '');
+            } catch (error) {
+                name = '';
+            }
+            return {type, name, data: await response.arrayBuffer()};
+        } catch (error) {
+            Log.debug(`format_rumbos/host: the file could not be read (${error?.message ?? error})`);
+            return {error: 'unavailable'};
+        }
+    }
+
+    /**
+     * The path of the Moodle site, "" for a site at the root of its host.
+     *
+     * @returns {string}
+     */
+    wwwrootPath() {
+        return new URL(this.wwwroot, this.siteOrigin).pathname.replace(/\/+$/, '');
+    }
+
+    /**
+     * The app closed the sheet that showed an activity's file: say so as a close of that activity, after the refreshed
+     * state, once and only for the file it was given (contract v5.15). A message for another id changes nothing.
+     *
+     * @param {number} cmid
+     */
+    embedDone(cmid) {
+        if (this.embeddedCmid !== cmid) {
+            return;
+        }
+        this.embeddedCmid = null;
+        finishActivityClose({
+            cmid,
+            refresh: () => this.refresher.flush(),
+            onState: (state) => this.pushState(state),
+            // There is no overlay to close: the file was shown in the app's own page.
+            stillCurrent: () => false,
+            overlayClosed: () => undefined,
+            activityClosed: (id) => this.send(hostActivityClosed(id)),
+            log: (text) => Log.debug(`format_rumbos/host: ${text}`),
+        });
+    }
+
+    /**
      * Opens the virtual tutor over the page, when the app asks and the feature is on.
      *
      * The request carries nothing: the address is the admin setting. It is ignored while another overlay is open
@@ -797,10 +897,11 @@ class RumbosHost {
      * Posts a message to the app, always with an explicit target origin.
      *
      * @param {Object} message
+     * @param {Transferable[]} [transfer] Buffers moved to the app instead of copied (the file of an embedded activity).
      */
-    send(message) {
+    send(message, transfer = []) {
         if (!this.degraded && this.frame.contentWindow) {
-            this.frame.contentWindow.postMessage(message, this.appOrigin);
+            this.frame.contentWindow.postMessage(message, this.appOrigin, transfer);
         }
     }
 

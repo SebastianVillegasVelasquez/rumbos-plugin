@@ -43,6 +43,8 @@ export const MESSAGE = {
     TOUR_DONE: 'rumbos:tour-done',
     REQUEST_ACTIVITIES: 'rumbos:request-activities',
     ACTIVITY_OPEN: 'rumbos:activity-open',
+    ACTIVITY_EMBED: 'rumbos:activity-embed',
+    ACTIVITY_EMBED_DONE: 'rumbos:activity-embed-done',
     ERROR: 'rumbos:error',
     NO_CONTENT: 'rumbos:no-content',
     PREFERRED_SIZE: 'rumbos:preferred-size',
@@ -60,6 +62,8 @@ export const MESSAGE = {
     HOST_ACTIVITY_OPENED: 'rumbos:host-activity-opened',
     HOST_ACTIVITY_OPEN_FAILED: 'rumbos:host-activity-open-failed',
     HOST_ACTIVITY_CLOSED: 'rumbos:host-activity-closed',
+    HOST_ACTIVITY_EMBEDDED: 'rumbos:host-activity-embedded',
+    HOST_ACTIVITY_EMBED_FAILED: 'rumbos:host-activity-embed-failed',
     HOST_SUSPEND: 'rumbos:host-suspend',
     HOST_RESUME: 'rumbos:host-resume',
 };
@@ -95,6 +99,17 @@ export const QUIZ_REASONS = ['ok', 'no_attempts', 'in_progress', 'preview_only',
 
 /** Why an activity of a flow step could not be opened (contract v5.11). */
 export const ACTIVITY_OPEN_REASONS = ['not_found', 'forbidden', 'unsupported'];
+
+/** Why the host could not give the app the file of an activity to show inside its page (contract v5.15). */
+export const ACTIVITY_EMBED_REASONS = ['not_found', 'forbidden', 'unsupported', 'too_large', 'unavailable'];
+
+/** The types of file the host passes to the app, the most it passes (bytes) and the longest file name (contract v5.15). */
+export const EMBED_TYPES = [
+    'application/pdf', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/wav',
+    'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+];
+export const EMBED_MAX_BYTES = 33554432;
+const EMBED_MAX_NAME = 255;
 
 /** Errors the host may answer an activity list request with (contract v5.11). */
 export const ACTIVITIES_ERRORS = ['capability', 'unavailable'];
@@ -223,6 +238,9 @@ const APP_MESSAGE_PARSERS = {
     // Contract v5.11: no fields on the list request; the activity is only ever named by its id, never by an address.
     [MESSAGE.REQUEST_ACTIVITIES]: (data) => ({type: data.type}),
     [MESSAGE.ACTIVITY_OPEN]: (data) => isCmid(data.cmid) ? {type: data.type, cmid: data.cmid} : null,
+    // Contract v5.15: the id and nothing else, as for activity-open. The file's address is never the app's to give.
+    [MESSAGE.ACTIVITY_EMBED]: (data) => isCmid(data.cmid) ? {type: data.type, cmid: data.cmid} : null,
+    [MESSAGE.ACTIVITY_EMBED_DONE]: (data) => isCmid(data.cmid) ? {type: data.type, cmid: data.cmid} : null,
     [MESSAGE.ERROR]: (data) => ERROR_CODES.includes(data.code)
         ? {type: data.type, code: data.code, detail: cleanDetail(data.detail)}
         : null,
@@ -523,6 +541,70 @@ export const hostActivityOpenFailed = (cmid, reason) => ({
  */
 export const hostActivityClosed = (cmid) => ({type: MESSAGE.HOST_ACTIVITY_CLOSED, v: PROTOCOL_VERSION, cmid});
 
+/**
+ * The message that gives the app the file of an activity to show inside its own page (contract v5.15).
+ *
+ * The bytes travel as an ArrayBuffer the host transfers (see embedTransfer); the app checks the type, the size and the
+ * content again. Nothing else about the file or the site is sent: no address.
+ *
+ * @param {number} cmid
+ * @param {{type: string, name: string, data: ArrayBuffer}} file
+ * @returns {?Object} Null when the file is not one that may be passed.
+ */
+export const hostActivityEmbedded = (cmid, {type, name, data}) => {
+    if (!isCmid(cmid) || !EMBED_TYPES.includes(type) || !(data instanceof ArrayBuffer) ||
+            data.byteLength === 0 || data.byteLength > EMBED_MAX_BYTES) {
+        return null;
+    }
+    return {
+        type: MESSAGE.HOST_ACTIVITY_EMBEDDED,
+        v: PROTOCOL_VERSION,
+        cmid,
+        fileType: type,
+        name: String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, EMBED_MAX_NAME),
+        data,
+    };
+};
+
+/**
+ * Whether a type is one the host passes to the app (contract v5.15).
+ *
+ * @param {string} type
+ * @returns {boolean}
+ */
+export const isEmbedType = (type) => EMBED_TYPES.includes(type);
+
+/**
+ * The reason to give the app for a refusal of the embed page, from its HTTP status (contract v5.15).
+ *
+ * @param {number} status
+ * @returns {string} One of ACTIVITY_EMBED_REASONS.
+ */
+export const embedReasonForStatus = (status) => ({403: 'forbidden', 404: 'not_found', 413: 'too_large', 415: 'unsupported'}[status] ??
+    'unavailable');
+
+/**
+ * The list of objects to hand to postMessage as transferred, so the bytes are moved and not copied.
+ *
+ * @param {?Object} message What hostActivityEmbedded returned.
+ * @returns {ArrayBuffer[]}
+ */
+export const embedTransfer = (message) => message?.data instanceof ArrayBuffer ? [message.data] : [];
+
+/**
+ * The message that tells the app the file of an activity cannot be shown inside its page (contract v5.15).
+ *
+ * @param {number} cmid
+ * @param {string} reason One of ACTIVITY_EMBED_REASONS; anything else is "unavailable".
+ * @returns {Object}
+ */
+export const hostActivityEmbedFailed = (cmid, reason) => ({
+    type: MESSAGE.HOST_ACTIVITY_EMBED_FAILED,
+    v: PROTOCOL_VERSION,
+    cmid,
+    reason: ACTIVITY_EMBED_REASONS.includes(reason) ? reason : 'unavailable',
+});
+
 /** Why the host suspends the app (contract v5.13). Only one reason exists; a new one is a contract change. */
 export const SUSPEND_REASONS = ['activity'];
 
@@ -549,16 +631,18 @@ export const hostResume = () => ({type: MESSAGE.HOST_RESUME, v: PROTOCOL_VERSION
 /**
  * What the host can do for the app, for host-init (contract v5.10 and v5.11): only the features that are on.
  *
- * @param {{tutor: boolean, canEdit: boolean, brujula?: boolean}} features Whether the tutor is configured, whether the user may
- *     edit the map, and whether the Brujula assistant is on the page (contract v5.14).
+ * @param {{tutor: boolean, canEdit: boolean, brujula?: boolean, embed?: boolean}} features Whether the tutor is configured,
+ *     whether the user may edit the map, whether the Brujula assistant is on the page (contract v5.14) and whether the
+ *     host can give the app the file of an activity to show inside its page (contract v5.15).
  * @returns {Object} Never has a key set to false: an absent key means off.
  */
-export const hostCapabilities = ({tutor, canEdit, brujula = false}) => ({
+export const hostCapabilities = ({tutor, canEdit, brujula = false, embed = false}) => ({
     ...(tutor ? {tutor: true} : {}),
     ...(brujula ? {brujula: true} : {}),
     tour: true,
     ...(canEdit ? {activities: true} : {}),
     activity: true,
+    ...(embed ? {embed: true} : {}),
     suspend: true,
 });
 
