@@ -129,6 +129,7 @@ class result_course {
      * @return array
      */
     public static function inspect(int $courseid): array {
+        // phpcs:ignore moodle.NamingConventions.ValidVariableName.VariableNameLowerCase,moodle.NamingConventions.ValidVariableName.VariableNameUnderscore
         global $CFG, $DB, $COMPLETION_CRITERIA_TYPES;
 
         $course = $DB->get_record('course', ['id' => $courseid], 'id, shortname, fullname, format, enablecompletion', MUST_EXIST);
@@ -139,6 +140,7 @@ class result_course {
         foreach ($info->get_criteria() as $criterion) {
             $criteria[] = [
                 'id' => (int) $criterion->id,
+                // phpcs:ignore moodle.NamingConventions.ValidVariableName.VariableNameLowerCase,moodle.NamingConventions.ValidVariableName.VariableNameUnderscore
                 'type' => $COMPLETION_CRITERIA_TYPES[$criterion->criteriatype] ?? (string) $criterion->criteriatype,
                 'title' => strip_tags((string) $criterion->get_title()),
             ];
