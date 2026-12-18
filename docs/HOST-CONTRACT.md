@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.14**: everything from v5 to v5.13 is unchanged
-and v5.14 only adds to it.
+against this document. This is **contract v5.15**: everything from v5 to v5.14 is unchanged
+and v5.15 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -30,6 +30,8 @@ would follow.
 | app to host | `rumbos:tour-done` | `version` | **v5.14.** The user finished or skipped version `version` (1 to 99) of the map's guided tour; the host remembers it for the user. Only if `capabilities.tour` was announced. |
 | app to host | `rumbos:request-activities` | | **v5.11.** Ask for the course activities a flow step may show. Only if `capabilities.activities` was announced. |
 | app to host | `rumbos:activity-open` | `cmid` | **v5.11.** Open a course activity in the overlay. Only if `capabilities.activity` was announced. |
+| app to host | `rumbos:activity-embed` | `cmid` | **v5.15.** Give me the file of this resource to show inside my own page. Only if `capabilities.embed` was announced. See [Embedded file of an activity](#embedded-file-of-an-activity-v515-additive). |
+| app to host | `rumbos:activity-embed-done` | `cmid` | **v5.15.** The student closed the sheet that showed the file; the host answers with `host-activity-closed`. |
 | app to host | `rumbos:error` | `code`, `detail` | The app failed; the host falls back to the standard course content. |
 | app to host | `rumbos:no-content` | `reason` | **v5.5.** The app has nothing to show this user; the host falls back to the standard course content. |
 | app to host | `rumbos:preferred-size` | `aspectRatio` | **v5.5.** The proportions of the level on display; the host applies them only in automatic height mode. |
@@ -46,6 +48,8 @@ would follow.
 | host to app | `rumbos:host-activities` | `items` or `error` | **v5.11.** The answer to `request-activities`. Never sent unasked. |
 | host to app | `rumbos:host-activity-opened` | `cmid` | **v5.11.** The activity is on screen in the overlay. |
 | host to app | `rumbos:host-activity-open-failed` | `cmid`, `reason` | **v5.11.** It could not be opened. |
+| host to app | `rumbos:host-activity-embedded` | `cmid`, `fileType`, `name`, `data` | **v5.15.** The file, as a transferred `ArrayBuffer`: a PDF, audio or a web image up to 32 MiB. |
+| host to app | `rumbos:host-activity-embed-failed` | `cmid`, `reason` | **v5.15.** The file cannot be shown inside the page (`not_found`, `forbidden`, `unsupported`, `too_large`, `unavailable`). |
 | host to app | `rumbos:host-suspend` | `reason` | **v5.13.** The host took the app off the screen (an activity is open): stop the render loop, timers, animations, music and video and free what is heavy. `reason` is `"activity"`. Informational: the host does not wait. See [Focus mode](#focus-mode-v513). |
 | host to app | `rumbos:host-resume` | | **v5.13.** The app is on the screen again: start what was stopped and keep the view. |
 | host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape, the SCORM exit or the page). **v5.12:** sent exactly once per open and for every open, with the `cmid` it opened with. See [Reliable `activity-closed`](#reliable-activity-closed-v512). |
@@ -189,6 +193,48 @@ completion-on-view rule, nothing else) and redirects to the file **without** the
 `303` to the file with `Content-Disposition: inline`. It is used only for a PDF or a web image in the four modes marked above;
 any other file (an office document, an archive) keeps the resource's own page, which is no worse than before. The
 resource and its link in the course are not changed. This is what makes a PDF in the closing flow possible without a Rumbos upload.
+
+### Embedded file of an activity (v5.15, additive)
+
+The closing flow can show the file of a resource (a PDF, an audiobook, an image) inside its own sheet instead of opening the
+overlay. The app cannot frame the file's Moodle address: it lives on another site, so the session cookie does not go with it
+(the app's frame, between Moodle and the file, makes it cross-site), Moodle's own pages refuse to be framed by it, and the
+contract never lets an address cross. So the **host reads the bytes** (same origin, with the student's session) and hands them
+to the app as a transferred `ArrayBuffer`.
+
+```
+host -> app: { type: "rumbos:host-init", v: 1, ..., capabilities: { activity: true, embed: true } }
+app -> host: { type: "rumbos:activity-embed", v: 1, cmid: 41 }
+host -> app: { type: "rumbos:host-activity-embedded", v: 1, cmid: 41, fileType: "application/pdf", name: "Cartilla.pdf", data: ArrayBuffer }
+           | { type: "rumbos:host-activity-embed-failed", v: 1, cmid: 41, reason: "not_found" | "forbidden" | "unsupported" | "too_large" | "unavailable" }
+app -> host: { type: "rumbos:activity-embed-done", v: 1, cmid: 41 }     // the student closed the sheet
+host -> app: { type: "rumbos:host-activity-closed", v: 1, cmid: 41 }     // after the refreshed state
+```
+
+- **`capabilities.embed`** is announced to everyone; absent means off. A host without it (older plugin) is not asked: the app
+  uses `activity-open` and the overlay, as before.
+- **`activity-embed` and `activity-embed-done` carry only the `cmid`** (anything else is dropped; a message with an address and
+  no `cmid` is ignored). Ignored, without a reply, while an overlay is open.
+- **The page** is `/course/format/rumbos/embed.php?id=CMID&sesskey=...`, called by the host's `fetch`. It applies the rules of
+  `activity-open` (`flow_activities::resolve()`: this course, visible, viewable, in the allow-list) and then requires a **file
+  resource** (`unsupported` for a page, a link or a certificate) whose main file is a **PDF, audio (mp3, m4a/mp4, aac, ogg, wav)
+  or web image (png, jpeg, gif, webp)** (`flow_embed::MIME_TYPES`; anything else, SVG and HTML included, is `unsupported`) of
+  at most **32 MiB** (`flow_embed::MAX_BYTES`; `too_large` above). Answers: 200, 400 (bad request or sesskey), 403, 404, 413, 415.
+  The type is sent in `Content-Type` with `nosniff`, `Cache-Control: private, no-store` and `Content-Disposition: attachment`, so
+  opening the address in a tab downloads the file instead of rendering anything.
+- **The app checks again** what the host passed (type on its own list, size, the file's first bytes) and builds a `blob:`
+  address itself; it never receives an address from the host.
+- **Viewing completion is Moodle's own.** Serving the file calls `resource_view()`, the same call the resource's view page and
+  `resource.php` make: Moodle's view event and completion-on-view, nothing else. The app writes no completion. The app counts the
+  step as seen only after `activity-embed-done`, which the host turns into the usual **refreshed state, then
+  `host-activity-closed`** (once, for the `cmid` it embedded; an `embed-done` for another id is ignored). So `activity-closed`
+  keeps meaning "the student saw it and left it". If the sheet goes away without `embed-done` (the tab is closed), nothing is
+  sent and nothing is counted: it fails safe.
+- **No overlay opens and no `host-overlay`, `suspend` or `resume` is sent**: the app stays where it is.
+- **What is not covered:** a certificate (`customcert`) issues its PDF when the student presses the module's own button, so it
+  keeps the overlay; so does a file over the limit (an audiobook beyond 32 MiB would need streaming, which needs an address the app
+  can use). The app falls back to the overlay for every `embed-failed` that is not `forbidden` or `not_found`.
+- `v` stays 1; the version number of the contract is 5.15.
 
 ### Brújula and the guided tour (v5.14)
 
