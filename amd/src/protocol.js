@@ -561,6 +561,8 @@ export const hostActivityEmbedded = (cmid, {type, name, data}) => {
         v: PROTOCOL_VERSION,
         cmid,
         fileType: type,
+        // The control characters are the point: a file name never carries them into the app.
+        // eslint-disable-next-line no-control-regex
         name: String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, EMBED_MAX_NAME),
         data,
     };
@@ -580,8 +582,12 @@ export const isEmbedType = (type) => EMBED_TYPES.includes(type);
  * @param {number} status
  * @returns {string} One of ACTIVITY_EMBED_REASONS.
  */
-export const embedReasonForStatus = (status) => ({403: 'forbidden', 404: 'not_found', 413: 'too_large', 415: 'unsupported'}[status] ??
-    'unavailable');
+export const embedReasonForStatus = (status) => ({
+    '403': 'forbidden',
+    '404': 'not_found',
+    '413': 'too_large',
+    '415': 'unsupported',
+}[status] ?? 'unavailable');
 
 /**
  * The list of objects to hand to postMessage as transferred, so the bytes are moved and not copied.

@@ -18,8 +18,6 @@ namespace format_rumbos\local;
 
 use core\context\module as context_module;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Which file of a resource the app may be given to show inside its own page (host contract v5.15).
  *
