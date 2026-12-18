@@ -8,6 +8,11 @@ the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it
 
 ### Added
 
+- **The file of a resource can be shown inside the app's own page (host contract v5.15).** New `capabilities.embed`, new
+  page `embed.php` (login, sesskey and the checks of opening the activity; records the view as `resource.php` does) and new
+  messages `rumbos:activity-embed`, `rumbos:activity-embed-done`, `rumbos:host-activity-embedded` (the bytes of a PDF, audio or
+  image up to 32 MiB, transferred) and `rumbos:host-activity-embed-failed`. Without it, or for anything it cannot pass, the app
+  keeps using the overlay. No new database field or web service: `version.php` is unchanged.
 - **Brújula is a button of the map, not a bubble over it (host contract v5.14).** On a Rumbos course page the host hides
   the Brújula icon, which covered the map's bottom-right buttons, and the app offers Brújula in its toolbox. The host
   opens and minimizes the panel through the attribute and the events documented in `local_brujula`; nothing changes
