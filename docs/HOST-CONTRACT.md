@@ -604,16 +604,12 @@ Troubleshooting is in the README, under "The video's full screen button does not
 
 ### Reserved area
 
-While the mode is on (`host-fullscreen { on: true }`) the host owns the **top-right 64 x 64
-CSS pixels of the viewport**. An exit control sits there, labelled "Exit full screen",
-always above the app, reachable with the keyboard, and working even if the app is frozen.
+While the mode is on (`host-fullscreen { on: true }`) the host shows an exit control, labelled
+"Exit full screen", in a bar of its own **above the app's frame**. It is reachable with the
+keyboard and works even if the app is frozen. It covers no part of the app, so the app reserves
+nothing for it (hosts up to 0.9.1 laid a 64 x 64 CSS px control over the top-right corner).
 
-The app must:
-
-- keep that area free of interactive controls, and
-- hide its own fullscreen toggle until the mode ends (`host-fullscreen { on: false }`).
-
-Anything the app draws in that corner is covered by the host's control.
+The app must hide its own fullscreen toggle until the mode ends (`host-fullscreen { on: false }`).
 
 On exit the host restores the focus and the scroll position the page had before. Escape
 leaves the mode when the focus is on the Moodle page; the browser does not deliver keys

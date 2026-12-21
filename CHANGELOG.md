@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Full screen: the exit is a labelled button in a bar above the app, instead of a cross over it.
+
 ## 0.9.1
 
 - The site theme's text size and high contrast reach the Rumbos app and the activity and SCORM frames.
