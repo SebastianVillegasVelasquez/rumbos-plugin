@@ -40,6 +40,7 @@ export const MESSAGE = {
     FLOW_RESET: 'rumbos:flow-reset',
     TUTOR_OPEN: 'rumbos:tutor-open',
     BRUJULA_OPEN: 'rumbos:brujula-open',
+    SET_DISPLAY_PREFS: 'rumbos:set-display-prefs',
     TOUR_DONE: 'rumbos:tour-done',
     REQUEST_ACTIVITIES: 'rumbos:request-activities',
     ACTIVITY_OPEN: 'rumbos:activity-open',
@@ -66,6 +67,7 @@ export const MESSAGE = {
     HOST_ACTIVITY_EMBED_FAILED: 'rumbos:host-activity-embed-failed',
     HOST_SUSPEND: 'rumbos:host-suspend',
     HOST_RESUME: 'rumbos:host-resume',
+    HOST_DISPLAY_PREFS: 'rumbos:host-display-prefs',
 };
 
 /**
@@ -234,6 +236,8 @@ const APP_MESSAGE_PARSERS = {
     [MESSAGE.TUTOR_OPEN]: (data) => ({type: data.type}),
     // Contract v5.14: no fields; Brujula is the site's, and the host decides whether it is there.
     [MESSAGE.BRUJULA_OPEN]: (data) => ({type: data.type}),
+    [MESSAGE.SET_DISPLAY_PREFS]: (data) => ['font-up', 'font-down', 'contrast'].includes(data.action) ?
+        {type: data.type, action: data.action} : null,
     [MESSAGE.TOUR_DONE]: (data) => isTourVersion(data.version) ? {type: data.type, version: data.version} : null,
     // Contract v5.11: no fields on the list request; the activity is only ever named by its id, never by an address.
     [MESSAGE.REQUEST_ACTIVITIES]: (data) => ({type: data.type}),
@@ -272,6 +276,15 @@ export const parseAppMessage = (event, {appOrigin, frameWindow}) => {
     // Own keys only: a type such as "constructor" must not find a parser on the prototype.
     return Object.hasOwn(APP_MESSAGE_PARSERS, data.type) ? APP_MESSAGE_PARSERS[data.type](data) : null;
 };
+
+/**
+ * The text size and contrast the site's accessibility menu shows.
+ *
+ * @param {{fontScale: number, contrast: boolean}} prefs
+ * @returns {Object}
+ */
+export const hostDisplayPrefs = ({fontScale, contrast}) =>
+    ({type: MESSAGE.HOST_DISPLAY_PREFS, v: PROTOCOL_VERSION, fontScale, contrast});
 
 /**
  * The host-init message.
