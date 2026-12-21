@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The site theme's text size and high contrast reach the Rumbos app and the activity and SCORM frames.
+
+## Unreleased
+
 Not released: there is no tag after `v0.2.0`, and everything under this heading, host contract v5.13 included, is only in
 the source. `version.php` already says `0.9.0` (`2026112701`). What releasing it needs is in
 [docs/RELEASE.md](docs/RELEASE.md#releasing-what-is-unreleased-now).

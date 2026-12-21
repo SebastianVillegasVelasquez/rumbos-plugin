@@ -32,6 +32,7 @@ import Log from 'core/log';
 import {addNotification} from 'core/notification';
 import {getString, getStrings} from 'core/str';
 import ActivityPopup from 'format_rumbos/popup';
+import {createDisplayPrefs} from 'format_rumbos/display_prefs';
 import TutorOverlay from 'format_rumbos/tutor';
 import {createPoller} from 'format_rumbos/poller';
 import {createRefresher} from 'format_rumbos/refresher';
@@ -41,6 +42,7 @@ import {exitScorm} from 'format_rumbos/safe_exit';
 import {createStatsGate, statsErrorKind} from 'format_rumbos/stats_gate';
 import {createFlight, createSerialQueue} from 'format_rumbos/flow_calls';
 import {
+    hostDisplayPrefs,
     MESSAGE,
     POPUP_MESSAGE,
     hostActivities,
@@ -253,6 +255,11 @@ class RumbosHost {
             log: (text) => Log.debug(`format_rumbos/host: ${text}`),
         });
 
+        this.displayPrefs = createDisplayPrefs({
+            doc: document,
+            onChange: (prefs) => this.send(hostDisplayPrefs(prefs)),
+        });
+
         this.setState('waiting');
         getStrings([
             {key: 'overlayclose', component: 'format_rumbos'},
@@ -312,6 +319,12 @@ class RumbosHost {
             case MESSAGE.EMBED_READY:
                 this.clearTimer();
                 this.init();
+                if (this.displayPrefs) {
+                    this.send(hostDisplayPrefs(this.displayPrefs.current()));
+                }
+                break;
+            case MESSAGE.SET_DISPLAY_PREFS:
+                this.displayPrefs?.press(message.action);
                 break;
             case MESSAGE.REQUEST_STATE:
                 this.refreshState().then((state) => this.pushState(state)).catch((error) => this.fail(error));
