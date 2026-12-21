@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.1
 
 - The site theme's text size and high contrast reach the Rumbos app and the activity and SCORM frames.
 

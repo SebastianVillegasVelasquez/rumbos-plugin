@@ -231,6 +231,24 @@ class RumbosHost {
     }
 
     /**
+     * Tells the app what the site's accessibility menu shows, when the theme has one.
+     */
+    sendDisplayPrefs() {
+        if (this.displayPrefs) {
+            this.send(hostDisplayPrefs(this.displayPrefs.current()));
+        }
+    }
+
+    /**
+     * Presses one of the theme's accessibility buttons for the app.
+     *
+     * @param {string} action contrast, font-down or font-up.
+     */
+    pressDisplayPref(action) {
+        this.displayPrefs?.press(action);
+    }
+
+    /**
      * Wires the DOM and starts waiting for the app.
      */
     start() {
@@ -319,12 +337,7 @@ class RumbosHost {
             case MESSAGE.EMBED_READY:
                 this.clearTimer();
                 this.init();
-                if (this.displayPrefs) {
-                    this.send(hostDisplayPrefs(this.displayPrefs.current()));
-                }
-                break;
-            case MESSAGE.SET_DISPLAY_PREFS:
-                this.displayPrefs?.press(message.action);
+                this.sendDisplayPrefs();
                 break;
             case MESSAGE.REQUEST_STATE:
                 this.refreshState().then((state) => this.pushState(state)).catch((error) => this.fail(error));
@@ -396,6 +409,9 @@ class RumbosHost {
                 break;
             case MESSAGE.TOUR_DONE:
                 this.recordTour(message.version);
+                break;
+            case MESSAGE.SET_DISPLAY_PREFS:
+                this.pressDisplayPref(message.action);
                 break;
             default:
                 return false;
