@@ -294,17 +294,24 @@ export const hostDisplayPrefs = ({fontScale, contrast}) =>
  * `preferences` (contract v5.14) carries what the host remembers for the user: `mapTour`, the version of the guided tour
  * they last finished or skipped (0 when never).
  *
- * @param {{mode: string, locale: string, courseId: number, courseName: string, assertion: string, state: Object,
- *     capabilities?: Object}} init
+ * `userName` and `courseCompletedAt` (contract v5.16) are what the passport stamp prints; the app never sends them on.
+ *
+ * @param {{mode: string, locale: string, courseId: number, courseName: string, userName?: string,
+ *     courseCompletedAt?: ?string, assertion: string, state: Object, capabilities?: Object}} init
  * @returns {Object}
  */
-export const hostInit = ({mode, locale, courseId, courseName, assertion, state, capabilities = {}, preferences = {}}) => ({
+export const hostInit = ({
+    mode, locale, courseId, courseName, userName = '', courseCompletedAt = null, assertion, state, capabilities = {},
+    preferences = {},
+}) => ({
     type: MESSAGE.HOST_INIT,
     v: PROTOCOL_VERSION,
     mode,
     locale,
     courseId,
     courseName,
+    userName,
+    courseCompletedAt,
     assertion,
     state,
     capabilities,

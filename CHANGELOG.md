@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The app receives the viewer's full name and course completion date for the passport stamp (host contract v5.16).
+
 ## 0.9.1
 
 - The site theme's text size and high contrast reach the Rumbos app and the activity and SCORM frames.

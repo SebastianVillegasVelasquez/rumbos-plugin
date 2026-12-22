@@ -35,7 +35,7 @@ would follow.
 | app to host | `rumbos:error` | `code`, `detail` | The app failed; the host falls back to the standard course content. |
 | app to host | `rumbos:no-content` | `reason` | **v5.5.** The app has nothing to show this user; the host falls back to the standard course content. |
 | app to host | `rumbos:preferred-size` | `aspectRatio` | **v5.5.** The proportions of the level on display; the host applies them only in automatic height mode. |
-| host to app | `rumbos:host-init` | `mode`, `locale`, `courseId`, `courseName`, `assertion`, `state`, `capabilities` | The answer to `embed-ready`. `courseName` is new in v5.6, `capabilities` in v5.10, `preferences` in v5.14. |
+| host to app | `rumbos:host-init` | `mode`, `locale`, `courseId`, `courseName`, `userName`, `courseCompletedAt`, `assertion`, `state`, `capabilities` | The answer to `embed-ready`. `courseName` is new in v5.6, `capabilities` in v5.10, `preferences` in v5.14, `userName` and `courseCompletedAt` in v5.16. |
 | host to app | `rumbos:host-brujula-closed` | | **v5.14.** The Brújula panel was minimized. Sent only after `rumbos:brujula-open` opened it. |
 | host to app | `rumbos:host-state` | `state` | A newer course state. |
 | host to app | `rumbos:host-launch` | `assertion` | A fresh launch assertion. |
@@ -453,6 +453,14 @@ entities are decoded, runs of whitespace are one space, and it is cut at **200 c
 never HTML, but it can contain `<`, `>` or `&` as ordinary characters, so the app must render it
 as text (`textContent`), never as markup. It can be an empty string only if the course has no name.
 It is sent once, with `host-init`; a later rename shows after the page is reloaded.
+
+### `userName` and `courseCompletedAt` in `rumbos:host-init` (v5.16)
+
+What the closing flow's passport prints. `userName` is the viewer's full name as Moodle shows it,
+as plain text with the same rules as `courseName`; empty for a guest. `courseCompletedAt` is the
+viewer's `course_completions.timecompleted` as ISO-8601 UTC (`2026-12-01T15:00:00Z`), or `null`
+while Moodle has not marked the course complete. Both are sent once, with `host-init`. They are
+personal data: the app only shows them, and never stores them or sends them to its backend.
 
 ### CourseState
 
