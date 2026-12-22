@@ -134,6 +134,8 @@ class RumbosHost {
      * @param {Object} params
      * @param {number} params.courseId
      * @param {string} [params.courseName] The course full name as plain text, for the app's welcome screen.
+     * @param {string} [params.userName] The viewer's full name as plain text, printed on the passport stamp.
+     * @param {?string} [params.courseCompletedAt] When the viewer completed the course (ISO-8601 UTC), or null.
      * @param {string} params.appOrigin Origin the iframe is expected to talk from.
      * @param {string} params.mode "student" or "editor".
      * @param {{mode: string, min: number, max: number}} [params.size] Height mode of the area and the site limits (px).
@@ -150,12 +152,15 @@ class RumbosHost {
      * @param {number} [params.mapTour] The version of the map's guided tour the user last finished or skipped; 0 when never.
      */
     constructor({
-        courseId, courseName = '', appOrigin, mode, size = {mode: 'viewport', min: 0, max: Infinity}, canEdit = false,
+        courseId, courseName = '', userName = '', courseCompletedAt = null, appOrigin, mode,
+        size = {mode: 'viewport', min: 0, max: Infinity}, canEdit = false,
         locale, timeoutMs, wwwroot, popupFrameName, newTabModules, pollModules = [], popupHeaderSelector = '', popupSession = true,
         tutorUrl = '', mapTour = 0,
     }) {
         this.courseId = courseId;
         this.courseName = courseName;
+        this.userName = userName;
+        this.courseCompletedAt = courseCompletedAt;
         this.appOrigin = appOrigin;
         this.mode = mode;
         this.canEdit = canEdit;
@@ -603,6 +608,8 @@ class RumbosHost {
                     locale: this.locale,
                     courseId: this.courseId,
                     courseName: this.courseName,
+                    userName: this.userName,
+                    courseCompletedAt: this.courseCompletedAt,
                     assertion,
                     state,
                     capabilities: this.capabilities(),

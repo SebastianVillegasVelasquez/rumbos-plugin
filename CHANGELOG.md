@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The app receives the viewer's full name and course completion date for the passport stamp (host contract v5.16).
+
 ## 0.9.2
 
 - Full screen: the exit is a labelled button in a bar above the app, instead of a cross over it.
