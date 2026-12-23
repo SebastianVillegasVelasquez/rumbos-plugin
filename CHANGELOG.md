@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.3
 
 - The app receives the viewer's full name and course completion date for the passport stamp (host contract v5.16).
 
