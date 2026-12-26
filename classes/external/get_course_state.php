@@ -106,6 +106,11 @@ class get_course_state extends external_api {
                     NULL_ALLOWED
                 ),
                 'completion' => new external_value(PARAM_ALPHA, 'none, incomplete, complete or failed'),
+                'completedElsewhere' => new external_value(
+                    PARAM_BOOL,
+                    'The user completed the same shared activity in another course; absent otherwise',
+                    VALUE_OPTIONAL
+                ),
             ])),
             'unavailableCmids' => new external_multiple_structure(
                 new external_value(PARAM_INT, 'Course module id the user cannot see')

@@ -50,6 +50,8 @@ class course_state {
         $completioninfo = new completion_info($course);
         $context = context_course::instance($courseid);
 
+        $elsewhere = shared_activity::completed_elsewhere($modinfo, $userid);
+
         $activities = [];
         $unavailable = [];
         foreach ($modinfo->cms as $cm) {
@@ -61,6 +63,10 @@ class course_state {
                 // The user cannot see this activity at all: expose the id only.
                 $unavailable[] = (int) $cm->id;
             } else {
+                if (isset($elsewhere[(int) $cm->id])) {
+                    // Contract v5.17: sent only when true.
+                    $activity['completedElsewhere'] = true;
+                }
                 $activities[] = $activity;
             }
         }

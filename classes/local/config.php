@@ -169,6 +169,16 @@ class config {
     }
 
     /**
+     * The ID numbers of the activities that are the same in every course (see {@see shared_activity}).
+     *
+     * @return string[] Empty when the feature is off.
+     */
+    public static function get_shared_activity_codes(): array {
+        $value = get_config('format_rumbos', 'sharedactivities');
+        return level_chain::parse($value === false ? shared_activity::DEFAULT_CODES : (string) $value);
+    }
+
+    /**
      * Fewest tracked students a statistic may describe before it is shown.
      *
      * Below this number the counts of an activity could point at one or two people, so the host sends none.

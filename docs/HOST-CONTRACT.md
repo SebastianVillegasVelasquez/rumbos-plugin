@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.15**: everything from v5 to v5.14 is unchanged
-and v5.15 only adds to it.
+against this document. This is **contract v5.17**: everything from v5 to v5.16 is unchanged
+and v5.17 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -486,6 +486,11 @@ Each activity's `completion` is one of:
 passing grade stays `failed` until a later attempt passes. When the quiz also accepts
 "all attempts used" Moodle keeps the overall state `failed` once the attempts are used up
 without a pass, even though the attempts rule itself is met.
+
+An activity also carries `completedElsewhere: true` (**v5.17**, additive, absent otherwise) when it is one of the site's
+shared activities (setting `sharedactivities`: ID numbers that mean the same content in every course, `U0M1S` by default)
+and the user completed the activity with the same module type and ID number in **another** course. `completion` is still the
+state in this course, so it can be `incomplete` at the same time. Nothing says which course it was.
 
 The state is read afresh each time (see [the refresh policy](#refresh-policy)): the host
 never serves it from Moodle's completion cache.
