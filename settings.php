@@ -39,6 +39,7 @@ use format_rumbos\local\launch_assertion;
 use format_rumbos\local\map_size;
 use format_rumbos\local\popup;
 use format_rumbos\local\result_config;
+use format_rumbos\local\shared_activity;
 
 // The status page of the native quiz mirror.
 $ADMIN->add('formatsettings', new admin_externalpage(
@@ -92,6 +93,14 @@ if ($ADMIN->fulltree) {
         new lang_string('autocompletecontent', 'format_rumbos'),
         new lang_string('autocompletecontent_desc', 'format_rumbos'),
         0
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'format_rumbos/sharedactivities',
+        new lang_string('sharedactivities', 'format_rumbos'),
+        new lang_string('sharedactivities_desc', 'format_rumbos'),
+        shared_activity::DEFAULT_CODES,
+        PARAM_RAW_TRIMMED
     ));
 
     $settings->add(new setting_newtabmodules(

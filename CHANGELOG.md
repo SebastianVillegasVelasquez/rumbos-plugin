@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.4
+
+- An activity shared by several courses is asked for once per student (host contract v5.17). New setting "Activities done
+  once per student" (`sharedactivities`, default `U0M1S`); each activity of the course state carries `completedElsewhere: true`
+  when the student completed the same one in another course. Shared activities are left out of the auto-completion on a pass.
+
 ## 0.9.3
 
 - The app receives the viewer's full name and course completion date for the passport stamp (host contract v5.16).

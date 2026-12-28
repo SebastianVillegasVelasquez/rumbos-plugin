@@ -201,7 +201,9 @@ class content_autocomplete {
      * The activities that must be complete: of the content modules, tracked, and visible to the student.
      *
      * Hidden ones, ones the student is restricted from, ones being deleted and ones that track nothing are left out:
-     * the first because the student cannot open them, the last because Moodle records nothing for them.
+     * the first because the student cannot open them, the last because Moodle records nothing for them. So are the shared
+     * activities ({@see shared_activity}): passing one level says nothing about them, and completing them here would tell
+     * every other course that the student did them.
      *
      * @param \stdClass $course
      * @param int $userid
@@ -215,7 +217,7 @@ class content_autocomplete {
         foreach (get_fast_modinfo($course, $userid)->get_cms() as $cm) {
             if (
                 in_array($cm->modname, self::MODULES, true) && $cm->uservisible && !$cm->deletioninprogress &&
-                    $info->is_enabled($cm) != COMPLETION_TRACKING_NONE
+                    $info->is_enabled($cm) != COMPLETION_TRACKING_NONE && !shared_activity::is_shared($cm)
             ) {
                 $required[] = $cm;
             }
