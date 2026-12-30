@@ -61,7 +61,9 @@ if (!isloggedin() || isguestuser()) {
     $refuse(403);
 }
 try {
-    [$course, $cm] = get_course_and_cm_from_cmid($id, 'resource');
+    // Of any module: a link or a page is in the course, so it is not "not found" but a type that cannot be embedded, which
+    // the app answers by opening the activity over the page.
+    [$course, $cm] = get_course_and_cm_from_cmid($id);
 } catch (\moodle_exception $e) {
     $refuse(404);
 }
