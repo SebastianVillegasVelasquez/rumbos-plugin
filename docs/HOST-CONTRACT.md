@@ -51,7 +51,7 @@ would follow.
 | host to app | `rumbos:host-activities` | `items` or `error` | **v5.11.** The answer to `request-activities`. Never sent unasked. |
 | host to app | `rumbos:host-activity-opened` | `cmid` | **v5.11.** The activity is on screen in the overlay. |
 | host to app | `rumbos:host-activity-open-failed` | `cmid`, `reason` | **v5.11.** It could not be opened. |
-| host to app | `rumbos:host-activity-embedded` | `cmid`, `fileType`, `name`, `data` | **v5.15.** The file, as a transferred `ArrayBuffer`: a PDF, audio or a web image up to 32 MiB. |
+| host to app | `rumbos:host-activity-embedded` | `cmid`, `fileType`, `name`, `data` | **v5.15.** The file, as a transferred `ArrayBuffer`: a PDF, audio or a web image up to 64 MiB. |
 | host to app | `rumbos:host-activity-embed-failed` | `cmid`, `reason` | **v5.15.** The file cannot be shown inside the page (`not_found`, `forbidden`, `unsupported`, `too_large`, `unavailable`). |
 | host to app | `rumbos:host-suspend` | `reason` | **v5.13.** The host took the app off the screen (an activity is open): stop the render loop, timers, animations, music and video and free what is heavy. `reason` is `"activity"`. Informational: the host does not wait. See [Focus mode](#focus-mode-v513). |
 | host to app | `rumbos:host-resume` | | **v5.13.** The app is on the screen again: start what was stopped and keep the view. |
@@ -239,7 +239,7 @@ host -> app: { type: "rumbos:host-activity-closed", v: 1, cmid: 41 }     // afte
   `activity-open` (`flow_activities::resolve()`: this course, visible, viewable, in the allow-list) and then requires a **file
   resource** (`unsupported` for a page, a link or a certificate) whose main file is a **PDF, audio (mp3, m4a/mp4, aac, ogg, wav)
   or web image (png, jpeg, gif, webp)** (`flow_embed::MIME_TYPES`; anything else, SVG and HTML included, is `unsupported`) of
-  at most **32 MiB** (`flow_embed::MAX_BYTES`; `too_large` above). Answers: 200, 400 (bad request or sesskey), 403, 404, 413, 415.
+  at most **64 MiB** (`flow_embed::MAX_BYTES`; `too_large` above). Answers: 200, 400 (bad request or sesskey), 403, 404, 413, 415.
   The type is sent in `Content-Type` with `nosniff`, `Cache-Control: private, no-store` and `Content-Disposition: attachment`, so
   opening the address in a tab downloads the file instead of rendering anything.
 - **The app checks again** what the host passed (type on its own list, size, the file's first bytes) and builds a `blob:`
@@ -252,7 +252,7 @@ host -> app: { type: "rumbos:host-activity-closed", v: 1, cmid: 41 }     // afte
   sent and nothing is counted: it fails safe.
 - **No overlay opens and no `host-overlay`, `suspend` or `resume` is sent**: the app stays where it is.
 - **What is not covered:** a certificate (`customcert`) issues its PDF when the student presses the module's own button, so it
-  keeps the overlay; so does a file over the limit (an audiobook beyond 32 MiB would need streaming, which needs an address the app
+  keeps the overlay; so does a file over the limit (an audiobook beyond 64 MiB would need streaming, which needs an address the app
   can use). The app falls back to the overlay for every `embed-failed` that is not `forbidden` or `not_found`.
 - `v` stays 1; the version number of the contract is 5.15.
 

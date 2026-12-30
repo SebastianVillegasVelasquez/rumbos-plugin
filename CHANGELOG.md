@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.7
+
+- A file shown inside the app may be up to 64 MiB, from 32. It needs an app that takes that size; an older one opens a bigger file
+  in the overlay, as before.
+
 ## 0.9.6
 
 - The next level is also offered to a student who is not enrolled in it but can enrol by themselves without a key: the course
