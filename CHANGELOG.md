@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- Full screen: the site theme's accessibility bar is hidden now. The rule of 0.9.7 named a class the bar does not have.
+
 ## 0.9.7
 
 - A file shown inside the app may be up to 64 MiB, from 32. It needs an app that takes that size; an older one opens a bigger file
