@@ -4,6 +4,7 @@
 
 - A file shown inside the app may be up to 64 MiB, from 32. It needs an app that takes that size; an older one opens a bigger file
   in the overlay, as before.
+- Full screen: the site theme's accessibility bar no longer covers the app's own, which has the same buttons.
 
 ## 0.9.6
 
