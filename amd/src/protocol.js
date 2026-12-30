@@ -113,7 +113,7 @@ export const EMBED_TYPES = [
     'application/pdf', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/wav',
     'image/png', 'image/jpeg', 'image/gif', 'image/webp',
 ];
-export const EMBED_MAX_BYTES = 33554432;
+export const EMBED_MAX_BYTES = 67108864;
 const EMBED_MAX_NAME = 255;
 
 /** Errors the host may answer an activity list request with (contract v5.11). */

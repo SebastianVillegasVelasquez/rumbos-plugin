@@ -36,7 +36,7 @@ use core\context\module as context_module;
  */
 class flow_embed {
     /** @var int The most bytes of a file passed to the app (it holds them in memory). */
-    public const MAX_BYTES = 33554432;
+    public const MAX_BYTES = 67108864;
 
     /** @var string Reply when the file is bigger than {@see self::MAX_BYTES}. */
     public const TOO_LARGE = 'too_large';
