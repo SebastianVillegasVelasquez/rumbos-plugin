@@ -110,8 +110,10 @@ final class flow_embed_test extends \advanced_testcase {
         $gen->enrol_user($student->id, $course->id, 'student');
         $this->setAdminUser();
         $page = $gen->create_module('page', ['course' => $course->id]);
+        $url = $gen->create_module('url', ['course' => $course->id]);
         $this->setUser($student);
         $this->assertSame(flow_activities::UNSUPPORTED, flow_embed::find((int) $course->id, (int) $page->cmid)['error']);
+        $this->assertSame(flow_activities::UNSUPPORTED, flow_embed::find((int) $course->id, (int) $url->cmid)['error']);
     }
 
     /**
