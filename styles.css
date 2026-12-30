@@ -129,10 +129,12 @@ body.format-rumbos-fullscreen-open {
 
 /*
  * In full screen the app shows the accessibility buttons itself and passes each press on to the theme's own, so the
- * theme's bar, which floats over the full screen, would cover them with the same three buttons.
+ * theme's bar, which floats over the full screen, would cover them with the same three buttons. The theme fixes the
+ * bar's display inline as !important, so it is hidden by its visibility; its buttons still take the presses passed on.
  */
-body.format-rumbos-fullscreen-open .pctur-acc-bar {
-    display: none;
+body.format-rumbos-fullscreen-open #pctur-acc-bar {
+    /* stylelint-disable-next-line declaration-no-important */
+    visibility: hidden !important;
 }
 
 /*
