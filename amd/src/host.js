@@ -59,6 +59,7 @@ import {
     hostFullscreen,
     hostInit,
     hostLaunch,
+    hostNextLevel,
     hostOverlay,
     hostResume,
     hostSuspend,
@@ -222,6 +223,7 @@ class RumbosHost {
         // Moodle checks everything again; this only keeps a chatty app from piling up requests.
         this.flowReads = createFlight({fetch: (mapId) => this.callFlow('get_flow_progress', {mapid: mapId})});
         this.quizReads = createFlight({fetch: (cmid) => this.callQuiz(cmid)});
+        this.nextLevels = createFlight({fetch: (id) => this.callFlow('get_next_level', {nextcourseid: id ?? 0})});
         this.activityLists = createFlight({fetch: () => this.callFlow('list_flow_activities', {})});
         this.flowWrites = createSerialQueue();
 
@@ -399,7 +401,7 @@ class RumbosHost {
     }
 
     /**
-     * The messages about what lives next to the map: the tutor, Brujula and the guided tour.
+     * The messages about what lives next to the map: the tutor, Brujula, the next level and the guided tour.
      *
      * @param {Object} message Parsed message from the app.
      * @returns {boolean} Whether the message was one of these.
@@ -411,6 +413,12 @@ class RumbosHost {
                 break;
             case MESSAGE.BRUJULA_OPEN:
                 this.openBrujula();
+                break;
+            case MESSAGE.REQUEST_NEXT_LEVEL:
+                this.answerNextLevel(message.courseId);
+                break;
+            case MESSAGE.OPEN_NEXT_LEVEL:
+                this.openNextLevel(message.courseId);
                 break;
             case MESSAGE.TOUR_DONE:
                 this.recordTour(message.version);
@@ -591,6 +599,37 @@ class RumbosHost {
                 hostQuizResult(cmid, reply?.result) ?? hostQuizResultError(cmid, 'unavailable'));
             return true;
         }).catch(() => this.send(hostQuizResultError(cmid, 'unavailable')));
+    }
+
+    /**
+     * Tells the app whether the user can go on to the next level.
+     *
+     * @param {?number} courseId The course the map names, null to follow the site's chain.
+     */
+    answerNextLevel(courseId) {
+        this.nextLevels.request(courseId).then((outcome) => {
+            this.send(hostNextLevel(courseId, outcome.error ? null : outcome.value));
+            return true;
+        }).catch(() => this.send(hostNextLevel(courseId, null)));
+    }
+
+    /**
+     * Goes to the next level. Moodle is asked again and gives the address; the app only named the course.
+     *
+     * When the user can no longer enter, the app is told so and the page stays.
+     *
+     * @param {?number} courseId
+     */
+    openNextLevel(courseId) {
+        this.nextLevels.request(courseId).then((outcome) => {
+            const reply = outcome.error ? null : outcome.value;
+            if (reply?.available && isCourseViewUrl(reply.url, {wwwroot: this.wwwroot, courseId: reply.id})) {
+                window.location.assign(reply.url);
+            } else {
+                this.send(hostNextLevel(courseId, null));
+            }
+            return true;
+        }).catch(() => this.send(hostNextLevel(courseId, null)));
     }
 
     /**

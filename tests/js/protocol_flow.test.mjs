@@ -30,6 +30,7 @@ import {
     hostQuizResult,
     hostQuizResultError,
     parseAppMessage,
+    hostNextLevel,
 } from '../../amd/src/protocol.js';
 
 const APP = 'https://rumbos.example.com';
@@ -99,6 +100,27 @@ describe('rumbos:request-quiz-result', () => {
         assert.equal(parseAppMessage(fromApp(data, {origin: 'https://evil.example'}), expected), null);
         assert.equal(parseAppMessage(fromApp(data, {source: {}}), expected), null);
         assert.equal(parseAppMessage(fromApp({...data, v: 2}), expected), null);
+    });
+});
+
+describe('next level (contract v5.18)', () => {
+    it('reads a course id or null, and nothing else', () => {
+        for (const type of [MESSAGE.REQUEST_NEXT_LEVEL, MESSAGE.OPEN_NEXT_LEVEL]) {
+            assert.deepEqual(parse({type, courseId: 12, url: 'https://evil.example'}), {type, courseId: 12});
+            assert.deepEqual(parse({type, courseId: null}), {type, courseId: null});
+            for (const courseId of [undefined, 0, -3, 1.5, '12', NaN]) {
+                assert.equal(parse({type, courseId}), null, String(courseId));
+            }
+        }
+    });
+
+    it('answers with the name only when the course is available, and never with the address', () => {
+        const reply = {available: true, id: 12, name: 'A2', url: 'https://moodle.example/course/view.php?id=12'};
+        const base = {type: MESSAGE.HOST_NEXT_LEVEL, v: 1, courseId: null};
+        assert.deepEqual(hostNextLevel(null, reply), {...base, available: true, name: 'A2'});
+        for (const none of [null, {}, {...reply, available: false}, {...reply, name: ''}]) {
+            assert.deepEqual(hostNextLevel(null, none), {...base, available: false, name: ''});
+        }
     });
 });
 
