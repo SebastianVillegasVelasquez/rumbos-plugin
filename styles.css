@@ -128,6 +128,14 @@ body.format-rumbos-fullscreen-open {
 }
 
 /*
+ * In full screen the app shows the accessibility buttons itself and passes each press on to the theme's own, so the
+ * theme's bar, which floats over the full screen, would cover them with the same three buttons.
+ */
+body.format-rumbos-fullscreen-open .pctur-acc-bar {
+    display: none;
+}
+
+/*
  * The exit of the full screen mode: a labelled button in a bar of its own above the app, so it
  * never covers anything of the app, on any screen size. It looks like the app's own buttons.
  */
