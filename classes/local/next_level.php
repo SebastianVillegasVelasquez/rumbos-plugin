@@ -22,7 +22,8 @@ use core\context\course as context_course;
  * The course a student goes on to when they finish a level.
  *
  * The author may name it in the map; otherwise it is the course after this one in the site's chain of levels. Either way it is
- * offered only to a user who can enter it now: Moodle lets them in, and the level gate, when it is on, is open for them.
+ * offered only to a user who can enter it now, or enrol in it by themselves, and only while the level gate, when it is on, is
+ * open for them.
  *
  * @package    format_rumbos
  * @copyright  2026 OBJ Digital
@@ -48,11 +49,37 @@ class next_level {
         if (!$course || (int) $course->id === $courseid || (int) $course->id === (int) SITEID) {
             return null;
         }
-        // Only a participant: a course that lets guests look around is not a level they can do.
-        if (!access::can_use(context_course::instance($course->id), $userid) || !can_access_course($course, $userid, '', true)) {
+        // A course that only lets guests look around is not a level they can do.
+        $enters = access::can_use(context_course::instance($course->id), $userid)
+            ? can_access_course($course, $userid, '', true)
+            : self::can_enrol($course, $userid);
+        if (!$enters) {
             return null;
         }
         return level_gate::check((int) $course->id, $userid)->is_open() ? $course : null;
+    }
+
+    /**
+     * Whether the user can enrol in a course by themselves, without a key. Its page takes them to do it.
+     *
+     * @param \stdClass $course
+     * @param int $userid
+     * @return bool Always false for another user than the current one: Moodle only answers for them.
+     */
+    private static function can_enrol(\stdClass $course, int $userid): bool {
+        global $CFG, $USER;
+        require_once($CFG->libdir . '/enrollib.php');
+
+        if ($userid !== (int) $USER->id || !\core_course_category::can_view_course_info($course)) {
+            return false;
+        }
+        foreach (enrol_get_instances($course->id, true) as $instance) {
+            // The name of a course that asks for a key is not given to who may not have it.
+            if ((string) $instance->password === '' && enrol_get_plugin($instance->enrol)?->can_self_enrol($instance) === true) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
