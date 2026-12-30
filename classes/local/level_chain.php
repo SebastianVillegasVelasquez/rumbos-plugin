@@ -77,6 +77,18 @@ class level_chain {
     }
 
     /**
+     * The ID number of the level that follows this one, or null.
+     *
+     * @param string[] $chain
+     * @param string $idnumber The level being finished.
+     * @return string|null Null when the level is not in the chain or is its last one.
+     */
+    public static function successor(array $chain, string $idnumber): ?string {
+        $position = array_search($idnumber, $chain, true);
+        return $position === false ? null : $chain[$position + 1] ?? null;
+    }
+
+    /**
      * Checks a chain: no duplicates, and every ID number belongs to exactly one course.
      *
      * A chain is a straight line, so a repeated ID number is the only way it could loop back on itself.

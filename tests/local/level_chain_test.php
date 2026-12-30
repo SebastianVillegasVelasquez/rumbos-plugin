@@ -50,6 +50,19 @@ final class level_chain_test extends \advanced_testcase {
     }
 
     /**
+     * The successor is the entry after; the last and unknown levels have none.
+     */
+    public function test_successor(): void {
+        $chain = ['1000', '1001', '1003'];
+
+        $this->assertSame('1001', level_chain::successor($chain, '1000'));
+        $this->assertSame('1003', level_chain::successor($chain, '1001'));
+        $this->assertNull(level_chain::successor($chain, '1003'));
+        $this->assertNull(level_chain::successor($chain, ''));
+        $this->assertNull(level_chain::successor([], '1000'));
+    }
+
+    /**
      * Matching is exact: no numeric coercion ("01001" is not "1001").
      */
     public function test_predecessor_is_an_exact_string_match(): void {

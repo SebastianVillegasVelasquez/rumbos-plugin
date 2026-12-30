@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.17**: everything from v5 to v5.16 is unchanged
-and v5.17 only adds to it.
+against this document. This is **contract v5.18**: everything from v5 to v5.17 is unchanged
+and v5.18 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -32,6 +32,8 @@ would follow.
 | app to host | `rumbos:activity-open` | `cmid` | **v5.11.** Open a course activity in the overlay. Only if `capabilities.activity` was announced. |
 | app to host | `rumbos:activity-embed` | `cmid` | **v5.15.** Give me the file of this resource to show inside my own page. Only if `capabilities.embed` was announced. See [Embedded file of an activity](#embedded-file-of-an-activity-v515-additive). |
 | app to host | `rumbos:activity-embed-done` | `cmid` | **v5.15.** The student closed the sheet that showed the file; the host answers with `host-activity-closed`. |
+| app to host | `rumbos:request-next-level` | `courseId` | **v5.18.** Ask whether the user can go on to the next level: a course id, or `null` to follow the site's chain of levels. Only if `capabilities.nextLevel` was announced. See [Next level](#next-level-v518-additive). |
+| app to host | `rumbos:open-next-level` | `courseId` | **v5.18.** Go to that course. |
 | app to host | `rumbos:error` | `code`, `detail` | The app failed; the host falls back to the standard course content. |
 | app to host | `rumbos:no-content` | `reason` | **v5.5.** The app has nothing to show this user; the host falls back to the standard course content. |
 | app to host | `rumbos:preferred-size` | `aspectRatio` | **v5.5.** The proportions of the level on display; the host applies them only in automatic height mode. |
@@ -43,6 +45,7 @@ would follow.
 | host to app | `rumbos:host-stats` | `stats` or `error` | **v5.7.** The answer to `request-stats`: the counts, or `error` (`capability` or `unavailable`). Never sent unasked. |
 | host to app | `rumbos:host-flow-progress` | `items`, `persistent`, `config` or `error` | **v5.8.** The answer to `request-flow-progress`, `flow-step-done` and `flow-reset`. Never sent unasked. |
 | host to app | `rumbos:host-quiz-result` | `result` or `error` | **v5.8.** The answer to `request-quiz-result`. Never sent unasked. `result` gains `previewAttempts`, `canAttempt` and `reason` in v5.9. |
+| host to app | `rumbos:host-next-level` | `courseId`, `available`, `name` | **v5.18.** The answer to `request-next-level`, and to `open-next-level` when the user can no longer enter. |
 | host to app | `rumbos:host-overlay` | `open` | An overlay (the activity popup) is above the map or has gone. |
 | host to app | `rumbos:host-tutor-closed` | | **v5.10.** The tutor overlay was closed (button, Escape or the page). Sent only after `rumbos:tutor-open` opened it. |
 | host to app | `rumbos:host-activities` | `items` or `error` | **v5.11.** The answer to `request-activities`. Never sent unasked. |
@@ -53,6 +56,23 @@ would follow.
 | host to app | `rumbos:host-suspend` | `reason` | **v5.13.** The host took the app off the screen (an activity is open): stop the render loop, timers, animations, music and video and free what is heavy. `reason` is `"activity"`. Informational: the host does not wait. See [Focus mode](#focus-mode-v513). |
 | host to app | `rumbos:host-resume` | | **v5.13.** The app is on the screen again: start what was stopped and keep the view. |
 | host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape, the SCORM exit or the page). **v5.12:** sent exactly once per open and for every open, with the `cmid` it opened with. See [Reliable `activity-closed`](#reliable-activity-closed-v512). |
+
+### Next level (v5.18, additive)
+
+The last screen of a closing flow can take the student to the course of the next level.
+
+```
+host -> app: { type: "rumbos:host-init", v: 1, ..., capabilities: { nextLevel: true } }
+app -> host: { type: "rumbos:request-next-level", v: 1, courseId: 12 }     // null: the site's chain of levels decides
+host -> app: { type: "rumbos:host-next-level", v: 1, courseId: 12, available: true, name: "Inglés A2" }
+app -> host: { type: "rumbos:open-next-level", v: 1, courseId: 12 }        // the host leaves the page
+```
+
+- **`courseId`** in the answer is the one the app asked with (`null` stays `null`), so the app can match them.
+- **`available`** is true only when the user takes part in that course, can enter it now and its level gate, when it is on, is
+  open. Otherwise it is false with an empty name, whatever the reason: the app does not learn whether the course exists.
+- **No address travels.** The host asks Moodle again when the app asks to go, and goes only to the course page Moodle names.
+- A host without `capabilities.nextLevel` (older plugin) is not asked: the app shows no button.
 
 ### Moodle activities in a flow (v5.11)
 

@@ -38,6 +38,8 @@ export const MESSAGE = {
     FLOW_STEP_DONE: 'rumbos:flow-step-done',
     REQUEST_QUIZ_RESULT: 'rumbos:request-quiz-result',
     FLOW_RESET: 'rumbos:flow-reset',
+    REQUEST_NEXT_LEVEL: 'rumbos:request-next-level',
+    OPEN_NEXT_LEVEL: 'rumbos:open-next-level',
     TUTOR_OPEN: 'rumbos:tutor-open',
     BRUJULA_OPEN: 'rumbos:brujula-open',
     SET_DISPLAY_PREFS: 'rumbos:set-display-prefs',
@@ -57,6 +59,7 @@ export const MESSAGE = {
     HOST_OVERLAY: 'rumbos:host-overlay',
     HOST_FLOW_PROGRESS: 'rumbos:host-flow-progress',
     HOST_QUIZ_RESULT: 'rumbos:host-quiz-result',
+    HOST_NEXT_LEVEL: 'rumbos:host-next-level',
     TUTOR_CLOSED: 'rumbos:host-tutor-closed',
     BRUJULA_CLOSED: 'rumbos:host-brujula-closed',
     HOST_ACTIVITIES: 'rumbos:host-activities',
@@ -180,6 +183,14 @@ const isTourVersion = (version) => Number.isSafeInteger(version) && version >= 1
 const isCmid = (cmid) => Number.isSafeInteger(cmid) && cmid > 0;
 
 /**
+ * Whether a value names a course or leaves the choice to the host.
+ *
+ * @param {*} courseId
+ * @returns {boolean}
+ */
+const isCourseIdOrNull = (courseId) => courseId === null || isCmid(courseId);
+
+/**
  * Whether a value is a group id: zero (everyone) or a positive integer.
  *
  * @param {*} groupId
@@ -232,6 +243,10 @@ const APP_MESSAGE_PARSERS = {
         {type: data.type, mapId: data.mapId, stepKey: data.stepKey, revision: data.revision, method: data.method} : null,
     [MESSAGE.REQUEST_QUIZ_RESULT]: (data) => isCmid(data.cmid) ? {type: data.type, cmid: data.cmid} : null,
     [MESSAGE.FLOW_RESET]: (data) => isMapId(data.mapId) ? {type: data.type, mapId: data.mapId} : null,
+    // Contract v5.18: a course id or null (the site's chain of levels says which), never an address.
+    [MESSAGE.REQUEST_NEXT_LEVEL]: (data) => isCourseIdOrNull(data.courseId) ?
+        {type: data.type, courseId: data.courseId} : null,
+    [MESSAGE.OPEN_NEXT_LEVEL]: (data) => isCourseIdOrNull(data.courseId) ? {type: data.type, courseId: data.courseId} : null,
     // No fields at all (contract v5.10): the address of the tutor is never the app's to give.
     [MESSAGE.TUTOR_OPEN]: (data) => ({type: data.type}),
     // Contract v5.14: no fields; Brujula is the site's, and the host decides whether it is there.
@@ -483,6 +498,26 @@ export const hostQuizResultError = (cmid, error) => ({
 });
 
 /**
+ * The host-next-level message: whether the user can go on to the next level, and its name (contract v5.18).
+ *
+ * The address never travels: the app asks the host to go there.
+ *
+ * @param {?number} courseId The course the app asked about, as it asked.
+ * @param {?Object} reply What format_rumbos_get_next_level returned; null when it failed.
+ * @returns {Object}
+ */
+export const hostNextLevel = (courseId, reply) => {
+    const available = reply?.available === true && typeof reply.name === 'string' && reply.name !== '';
+    return {
+        type: MESSAGE.HOST_NEXT_LEVEL,
+        v: PROTOCOL_VERSION,
+        courseId,
+        available,
+        name: available ? reply.name : '',
+    };
+};
+
+/**
  * The message that tells the app the tutor overlay has closed (contract v5.10).
  *
  * @returns {Object}
@@ -670,6 +705,7 @@ export const hostCapabilities = ({tutor, canEdit, brujula = false, embed = false
     activity: true,
     ...(embed ? {embed: true} : {}),
     suspend: true,
+    nextLevel: true,
 });
 
 /**

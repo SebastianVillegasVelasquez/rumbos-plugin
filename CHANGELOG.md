@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.5
+
+- The end of a level can take the student to the next one (host contract v5.18). The app names the course the map's author
+  chose, or none to follow the "Chain of levels" setting; new web service `format_rumbos_get_next_level` answers only with a
+  course the student can enter now, and the host builds the address. Run the site upgrade after installing.
+
 ## 0.9.4
 
 - An activity shared by several courses is asked for once per student (host contract v5.17). New setting "Activities done

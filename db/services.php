@@ -105,6 +105,13 @@ $functions = [
         'ajax' => true,
         'loginrequired' => true,
     ],
+    'format_rumbos_get_next_level' => [
+        'classname' => \format_rumbos\external\get_next_level::class,
+        'description' => 'Returns the course that follows this level, when the current user can enter it.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
     'format_rumbos_get_quiz_result' => [
         'classname' => \format_rumbos\external\get_quiz_result::class,
         'description' => 'Returns the current user\'s own result in a quiz, never more than Moodle shows them.',
