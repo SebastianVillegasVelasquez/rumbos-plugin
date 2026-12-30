@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.9
+
+- Automatic height: the map is never taller than the window. In a low window it gets narrower, keeping its proportions, so the
+  whole level and its buttons are in sight at once.
+
 ## 0.9.8
 
 - Full screen: the site theme's accessibility bar is hidden now. The rule of 0.9.7 named a class the bar does not have.

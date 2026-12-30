@@ -577,7 +577,9 @@ anything else is ignored). The app sends it when the displayed level changes.
 
 The host applies it **only when the course's height mode is "auto"**; in "viewport" and
 "fixed" it is ignored, because the course settings decide there. In "auto" the height is
-the container's width divided by the ratio, clamped to the site minimum and maximum. The
+the container's width divided by the ratio, clamped to the site minimum and maximum. When
+the window has less room than that (its height less 5rem for a sticky header, never under the
+minimum) the area gets narrower instead and keeps the proportions, centred. The
 host tracks the width with a `ResizeObserver` and keeps the proportions when the window is
 resized. A change of level is animated for 0.25 seconds, unless the user prefers reduced
 motion. Until the first message the area reserves a 16 / 9 box within the same limits, so the

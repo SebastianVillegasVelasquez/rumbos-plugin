@@ -112,6 +112,9 @@ const CLASSES = {
 /** Custom property the stylesheet reads for the height of the area in automatic mode (see styles.css). */
 const AUTO_HEIGHT_PROPERTY = '--format-rumbos-auto-height';
 
+/** Custom property with the proportions of the level: the stylesheet narrows the area with them in a low window. */
+const RATIO_PROPERTY = '--format-rumbos-ratio';
+
 /** The width below which the area takes a percentage of the screen height instead (the stylesheet's breakpoint). */
 const SMALL_SCREEN_QUERY = '(max-width: 767.98px)';
 
@@ -1246,6 +1249,7 @@ class RumbosHost {
             return;
         }
         this.aspectRatio = aspectRatio;
+        this.container.style.setProperty(RATIO_PROPERTY, String(aspectRatio));
         this.updateAutoHeight(true);
     }
 
