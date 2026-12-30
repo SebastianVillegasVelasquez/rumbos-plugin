@@ -85,7 +85,7 @@ class get_next_level extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'available' => new external_value(PARAM_BOOL, 'Whether there is a next course the user can enter now'),
+            'available' => new external_value(PARAM_BOOL, 'Whether there is a next course the user can enter or enrol in now'),
             'id' => new external_value(PARAM_INT, 'Course id, 0 when there is none'),
             'name' => new external_value(PARAM_TEXT, 'Name of the course as plain text, empty when there is none'),
             'url' => new external_value(PARAM_URL, 'Address of the course, empty when there is none'),

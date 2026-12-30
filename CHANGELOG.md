@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- The next level is also offered to a student who is not enrolled in it but can enrol by themselves without a key: the course
+  page takes them to the enrolment. Hidden courses, courses with a key and courses only open to guests are still not named.
+
 ## 0.9.5
 
 - The end of a level can take the student to the next one (host contract v5.18). The app names the course the map's author

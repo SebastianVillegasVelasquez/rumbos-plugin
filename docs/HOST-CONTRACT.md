@@ -69,8 +69,8 @@ app -> host: { type: "rumbos:open-next-level", v: 1, courseId: 12 }        // th
 ```
 
 - **`courseId`** in the answer is the one the app asked with (`null` stays `null`), so the app can match them.
-- **`available`** is true only when the user takes part in that course, can enter it now and its level gate, when it is on, is
-  open. Otherwise it is false with an empty name, whatever the reason: the app does not learn whether the course exists.
+- **`available`** is true only when the level gate of that course, when it is on, is open and the user either takes part in it
+  and can enter now, or can enrol in it by themselves without a key (since 0.9.6; its page takes them to enrol). Otherwise it is false with an empty name, whatever the reason: the app does not learn whether the course exists.
 - **No address travels.** The host asks Moodle again when the app asks to go, and goes only to the course page Moodle names.
 - A host without `capabilities.nextLevel` (older plugin) is not asked: the app shows no button.
 

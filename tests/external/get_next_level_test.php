@@ -124,6 +124,64 @@ final class get_next_level_test extends \advanced_testcase {
     }
 
     /**
+     * Opens the self enrolment of a course.
+     *
+     * @param int $courseid
+     * @param string $key
+     */
+    private function open_enrolment(int $courseid, string $key = ''): void {
+        global $DB;
+
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_ENABLED, ['courseid' => $courseid, 'enrol' => 'self']);
+        $DB->set_field('enrol', 'customint6', 1, ['courseid' => $courseid, 'enrol' => 'self']);
+        $DB->set_field('enrol', 'password', $key, ['courseid' => $courseid, 'enrol' => 'self']);
+    }
+
+    /**
+     * A course the student can enrol in by themselves is offered; the course page takes them to do it.
+     */
+    public function test_a_course_open_to_self_enrolment(): void {
+        [$first, $second] = $this->levels(false);
+        $this->open_enrolment($second->id);
+
+        $reply = $this->call($first->id);
+
+        $this->assertTrue($reply['available']);
+        $this->assertSame((int) $second->id, $reply['id']);
+    }
+
+    /**
+     * With a key, or hidden, it is neither offered nor named.
+     */
+    public function test_a_course_not_everyone_can_enrol_in(): void {
+        [$first, $second] = $this->levels(false);
+        $this->open_enrolment($second->id, 'secret');
+        $this->assertSame(self::NOWHERE, $this->call($first->id));
+
+        $this->open_enrolment($second->id);
+        course_change_visibility($second->id, false);
+        $this->assertSame(self::NOWHERE, $this->call($first->id));
+    }
+
+    /**
+     * The level gate also decides for a course the student would enrol in.
+     */
+    public function test_the_level_gate_decides_before_enrolling(): void {
+        $this->start_levels();
+        $a1 = $this->level('1000');
+        $a2 = $this->level('1001');
+        $this->gate_on(['1000', '1001']);
+        $student = $this->student($a1);
+        $this->setUser($student);
+        $this->open_enrolment($a2->id);
+
+        $this->assertSame(self::NOWHERE, $this->call($a1->id));
+
+        $this->complete($a1, $student);
+        $this->assertSame('Level 1001', $this->call($a1->id)['name']);
+    }
+
+    /**
      * A hidden course is not offered to its students.
      */
     public function test_a_hidden_course(): void {
