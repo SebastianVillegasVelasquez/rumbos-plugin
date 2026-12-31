@@ -87,12 +87,12 @@ Anybody holding `format/rumbos:editmap` (editing teachers, managers) and site ad
 test every level. The check is `has_capability()`, which honours role switching: an administrator who switches to "Student" sees the locked
 screen, which is how it can be tested.
 
-### D13. The locked page keeps the standard content; direct URLs stay open
+### D13. A closed level closes its activities too
 
-The message replaces the map only. The standard section list stays below, collapsed as it already was; direct activity URLs and the
-web service listing are governed by enrolment and are not closed. Closing them needs a native Moodle restriction (Moodle 5.2 has no
-cross-course condition), which is the owner's decision. Also note the real window after a lock: the backend swaps the 60-second assertion
-for an access token that lasts 1800 s by default, so a student already inside keeps access up to that long.
+Until 0.9.13 the message replaced the map only, and the section list and the direct activity URLs stayed open. The owner asked to close
+them once the gate was on in production. The format does it in `page_set_cm()`, which core calls for every activity page, so there is no
+availability condition to keep in sync and turning the switch off opens everything again. Also note the real window after a lock: the backend swaps
+the 60-second assertion for an access token that lasts 1800 s by default, so a student already inside keeps the map up to that long.
 
 ## Final-exam gate support (the `uid` claim, the closing flow, the override, the staging helper)
 

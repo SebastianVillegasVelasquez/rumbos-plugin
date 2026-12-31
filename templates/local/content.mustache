@@ -23,13 +23,14 @@
     teachers in editing mode get the core course editor expanded below the map.
 
     When the previous level is not complete (levellocked), or that could not be checked (levelerror), a message
-    replaces the map and the container is not rendered, so the app is never loaded.
+    replaces the map and the standard content (levelclosed): the app is never loaded and no activity is listed.
 
     Example context (json):
     {
         "showrumbos": false,
-        "collapselist": true,
+        "collapselist": false,
         "suggestediting": false,
+        "levelclosed": true,
         "levellocked": true,
         "leveltitle": "This level is locked",
         "levelmessage": "To open B1 you first need to complete A2.",
@@ -62,6 +63,7 @@
     <a class="btn btn-primary" href="{{levelretryurl}}">{{levelretrytext}}</a>
 </div>
 {{/levelerror}}
+{{^levelclosed}}
 {{#collapselist}}
 <details class="format-rumbos-list mb-3" id="format-rumbos-list" data-region="rumbos-activity-list">
     <summary class="btn btn-secondary">{{#str}} showactivitylist, format_rumbos {{/str}}</summary>
@@ -74,3 +76,4 @@
     {{/showrumbos}}
     {{> core_courseformat/local/content }}
 {{/collapselist}}
+{{/levelclosed}}

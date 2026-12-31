@@ -96,6 +96,27 @@ final class level_content_test extends \advanced_testcase {
     }
 
     /**
+     * A closed level does not list its activities; an open one does.
+     */
+    public function test_a_closed_level_lists_no_activities(): void {
+        $this->start_levels();
+        $a1 = $this->level('1000');
+        $a2 = $this->level('1001');
+        $this->getDataGenerator()->create_module('page', ['course' => $a2->id, 'name' => 'Episode one']);
+        $this->gate_on(['1000', '1001']);
+        $user = $this->student($a1, $a2);
+
+        $xpath = $this->render($a2, $user);
+        $this->assertSame(0, $this->count_region($xpath, 'rumbos-activity-list'));
+        $this->assertStringNotContainsString('Episode one', $xpath->document->textContent);
+
+        $this->complete($a1, $user);
+        $xpath = $this->render($a2, $user);
+        $this->assertSame(1, $this->count_region($xpath, 'rumbos-activity-list'));
+        $this->assertStringContainsString('Episode one', $xpath->document->textContent);
+    }
+
+    /**
      * A student who cannot open the previous course gets no link to it.
      */
     public function test_no_link_when_the_previous_course_is_not_reachable(): void {

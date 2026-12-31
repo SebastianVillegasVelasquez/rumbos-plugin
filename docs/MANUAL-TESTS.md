@@ -485,7 +485,7 @@ the table when it is. Set up: chain `A1,A2` (two courses with ID numbers, comple
 | Predecessor without criteria (or completion off) | Retry message, **Reintentar** reloads; error in the server log | not run | not run | not run |
 | Switch off | Everybody gets the map, as before | not run | not run | not run |
 
-Also check on a phone: the message and the buttons are readable without horizontal scrolling, and the activity list stays collapsed.
+Also check on a phone: the message and the buttons are readable without horizontal scrolling, and no activity is listed.
 
 ### The locked message and its override
 

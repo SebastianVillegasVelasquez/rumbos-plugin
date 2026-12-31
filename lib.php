@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/course/format/lib.php');
 
 use format_rumbos\local\flow_config;
+use format_rumbos\local\level_gate;
 use format_rumbos\local\map_size;
 
 /**
@@ -200,6 +201,18 @@ class format_rumbos extends core_courseformat\base {
             return get_string('section0name', 'format_rumbos');
         }
         return get_string('newsection', 'format_rumbos');
+    }
+
+    /**
+     * Closes the activities of a level the student may not open yet: they are sent to the course page, which says why.
+     *
+     * Core calls this for every page of an activity of the course, whichever way it was reached.
+     *
+     * @param moodle_page $page
+     */
+    public function page_set_cm(moodle_page $page) {
+        parent::page_set_cm($page);
+        level_gate::protect_activity((int) $this->courseid);
     }
 
     /**
