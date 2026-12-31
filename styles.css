@@ -145,13 +145,58 @@ body.format-rumbos-fullscreen-open {
 }
 
 /*
- * In full screen the app shows the accessibility buttons itself and passes each press on to the theme's own, so the
- * theme's bar, which floats over the full screen, would cover them with the same three buttons. The theme fixes the
- * bar's display inline as !important, so it is hidden by its visibility; its buttons still take the presses passed on.
+ * The site's accessibility bar while it is over the full screen map, an activity or the tutor (accessibility_bar.js).
+ * On a phone it folds into a handle at the edge, so it does not cover the content. The theme sets the bar's place and
+ * display inline as !important, so it is folded by its visibility.
  */
-body.format-rumbos-fullscreen-open #pctur-acc-bar {
-    /* stylelint-disable-next-line declaration-no-important */
-    visibility: hidden !important;
+/* The activity page inside the popup carries the theme too: the bar over the popup is the only one. */
+body.format-rumbos-popup-page #pctur-acc-bar {
+    visibility: hidden;
+}
+
+.format-rumbos-bar-handle {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    #pctur-acc-bar[data-rumbos-folded] {
+        visibility: hidden;
+    }
+
+    .format-rumbos-bar-handle {
+        position: absolute;
+        top: 50%;
+        right: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 56px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px 0 0 8px;
+        color: #fff;
+        background: #004884;
+        transform: translateY(-50%);
+        visibility: visible;
+    }
+
+    .format-rumbos-bar-handle::before {
+        width: 9px;
+        height: 9px;
+        border: solid currentColor;
+        border-width: 0 0 3px 3px;
+        content: "";
+        transform: translateX(-2px) rotate(225deg);
+    }
+
+    [data-rumbos-folded] > .format-rumbos-bar-handle {
+        right: 0;
+    }
+
+    [data-rumbos-folded] > .format-rumbos-bar-handle::before {
+        transform: translateX(2px) rotate(45deg);
+    }
 }
 
 /*

@@ -32,6 +32,7 @@ import Log from 'core/log';
 import {addNotification} from 'core/notification';
 import {getString, getStrings} from 'core/str';
 import ActivityPopup from 'format_rumbos/popup';
+import {createAccessibilityBar} from 'format_rumbos/accessibility_bar';
 import {createDisplayPrefs} from 'format_rumbos/display_prefs';
 import TutorOverlay from 'format_rumbos/tutor';
 import {createPoller} from 'format_rumbos/poller';
@@ -245,8 +246,15 @@ class RumbosHost {
      */
     sendDisplayPrefs() {
         if (this.displayPrefs) {
-            this.send(hostDisplayPrefs(this.displayPrefs.current()));
+            this.send(hostDisplayPrefs(this.displayPrefs.current(), this.accessibilityBar !== null));
         }
+    }
+
+    /**
+     * Puts the site's accessibility bar in the layer that is on top, or back in the page.
+     */
+    placeAccessibilityBar() {
+        this.accessibilityBar?.showIn(this.tutor?.root ?? this.popup?.root ?? (this.fullscreen ? this.frameWrap : null));
     }
 
     /**
@@ -283,9 +291,10 @@ class RumbosHost {
             log: (text) => Log.debug(`format_rumbos/host: ${text}`),
         });
 
+        this.accessibilityBar = createAccessibilityBar(document);
         this.displayPrefs = createDisplayPrefs({
             doc: document,
-            onChange: (prefs) => this.send(hostDisplayPrefs(prefs)),
+            onChange: () => this.sendDisplayPrefs(),
         });
 
         this.setState('waiting');
@@ -895,13 +904,17 @@ class RumbosHost {
             this.tutor = new TutorOverlay({
                 title: this.strings.tutorTitle,
                 closeLabel: this.strings.overlayClose,
-                onClose: () => this.send(hostTutorClosed()),
+                onClose: () => {
+                    this.placeAccessibilityBar();
+                    this.send(hostTutorClosed());
+                },
             });
         }
         // Inside the element that is in the browser's full screen when there is one: nothing else is shown there.
         const inNativeFullscreen = document.fullscreenElement && document.fullscreenElement === this.frameWrap;
         try {
             this.tutor.open(this.tutorUrl, this.frame, inNativeFullscreen ? this.frameWrap : document.body);
+            this.placeAccessibilityBar();
         } catch (error) {
             Log.error(`format_rumbos: the virtual tutor overlay could not be opened (${error?.message ?? error})`);
             this.tutor.close();
@@ -1081,6 +1094,7 @@ class RumbosHost {
         this.popup.open(url, title, this.frame, inNativeFullscreen ? this.frameWrap : document.body, {
             headerSelector: inNativeFullscreen ? '' : this.popupHeaderSelector,
         });
+        this.placeAccessibilityBar();
         this.send(hostOverlay(true));
         // The same record serves the app's message and, later, the close: the id it opened with is the id it closes with.
         if (this.activity.begin(cmid)) {
@@ -1178,6 +1192,7 @@ class RumbosHost {
             return;
         }
         this.popup.close();
+        this.placeAccessibilityBar();
         // The map stays out of the layout until finishClose() ends: never shown stale, never shown half way.
         this.focus?.exit(reason);
         const cmid = this.activity.end();
@@ -1294,6 +1309,7 @@ class RumbosHost {
             return;
         }
         this.fullscreen = on;
+        this.placeAccessibilityBar();
 
         if (on) {
             this.returnFocus = document.activeElement;

@@ -17,4 +17,8 @@ describe('display preferences', () => {
         assert.deepEqual(hostDisplayPrefs({fontScale: 1.1, contrast: false}),
             {type: 'rumbos:host-display-prefs', v: 1, fontScale: 1.1, contrast: false});
     });
+
+    it('says when the site keeps its own bar in sight', () => {
+        assert.equal(hostDisplayPrefs({fontScale: 1, contrast: false}, true).hostBar, true);
+    });
 });

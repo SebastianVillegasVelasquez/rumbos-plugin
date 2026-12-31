@@ -15,7 +15,7 @@
 
 /**
  * Shares the site theme's accessibility menu (text size, high contrast) with what the menu cannot reach: the Rumbos
- * app, which is on another origin, and the activity and SCORM frames, which do not carry the theme.
+ * app, which is on another origin, and the activity frames. SCORM packages are left to the theme, which reaches them itself.
  *
  * The theme's buttons stay the only place the setting is stored. Without them nothing here does anything.
  *
@@ -62,8 +62,13 @@ export const readPrefs = (doc) => {
  * @param {boolean} scale Whether this frame level sets the zoom (nested frames inherit it).
  */
 export const styleDocument = (doc, {fontScale, contrast}, scale) => {
-    // A page that carries the theme already applies the settings itself.
-    if (!doc.documentElement || doc.getElementById(BUTTONS.contrast)) {
+    if (!doc.documentElement) {
+        return;
+    }
+    if (doc.getElementById(BUTTONS.contrast)) {
+        // A page that carries the theme reads the settings only when it loads: later changes are set as the theme does.
+        doc.documentElement.style.fontSize = fontScale === 1 ? '' : `${Math.round(fontScale * 100)}%`;
+        doc.body?.classList.toggle(CONTRAST_CLASS, contrast);
         return;
     }
     if (scale) {
@@ -107,6 +112,9 @@ export const createDisplayPrefs = ({doc, onChange}) => {
             }, true);
         }
         parent.querySelectorAll('iframe').forEach((frame) => {
+            if (frame.src.includes('/mod/scorm/')) {
+                return; // The theme's own script reaches the packages, here as in any course: twice would add up.
+            }
             let child = null;
             try {
                 child = frame.contentDocument;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.16
+
+- One accessibility bar: the site's own bar stays in sight over the full screen map, the activities (SCORM packages among them) and the
+  tutor. On a phone it folds into a handle at the edge there. Text size and contrast also change at once in an open activity page.
+  It needs an app that then draws no bar of its own; with an older one the two overlap in full screen.
+
 ## 0.9.15
 
 - Exam accommodations: a teacher can give one student 25%, 50% or 100% more time in the Rumbos exams, from "Exam accommodations" in the

@@ -57,6 +57,17 @@ would follow.
 | host to app | `rumbos:host-resume` | | **v5.13.** The app is on the screen again: start what was stopped and keep the view. |
 | host to app | `rumbos:host-activity-closed` | `cmid` | **v5.11.** The overlay of that activity closed (button, Escape, the SCORM exit or the page). **v5.12:** sent exactly once per open and for every open, with the `cmid` it opened with. See [Reliable `activity-closed`](#reliable-activity-closed-v512). |
 
+### Accessibility bar (additive)
+
+```
+host -> app: { type: "rumbos:host-display-prefs", v: 1, fontScale: 1.1, contrast: false, hostBar: true }
+app -> host: { type: "rumbos:set-display-prefs", v: 1, action: "contrast" }   // or "font-up", "font-down"
+```
+
+- Sent when the site's theme has an accessibility menu, and again when the user changes it.
+- **`hostBar: true`** (since 0.9.16): the site's own bar stays in sight in full screen, at the middle of the right edge, so the app
+  draws none and only keeps that edge free on a phone. Without the field (older plugin) the app draws its own buttons in full screen.
+
 ### Next level (v5.18, additive)
 
 The last screen of a closing flow can take the student to the course of the next level.
