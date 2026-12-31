@@ -135,6 +135,15 @@ body.format-rumbos-fullscreen-open {
     overflow: hidden;
 }
 
+/* Boost darkens every link inside an alert, which would leave the button of a closed level dark on dark. */
+.alert[data-region^="rumbos-level-"] .btn {
+    color: var(--bs-btn-color);
+}
+
+.alert[data-region^="rumbos-level-"] .btn:hover {
+    color: var(--bs-btn-hover-color);
+}
+
 /*
  * In full screen the app shows the accessibility buttons itself and passes each press on to the theme's own, so the
  * theme's bar, which floats over the full screen, would cover them with the same three buttons. The theme fixes the

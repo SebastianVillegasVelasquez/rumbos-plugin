@@ -73,23 +73,24 @@ class content extends content_base {
         $context = context_course::instance($courseid);
         // The activity popup frames pages of this course, and "Continue" there can land on the
         // course page: never nest the app inside the popup.
-        $showrumbos = config::is_usable() && access::can_use($context) && !popup::is_popup_request($_SERVER);
+        $participant = config::is_usable() && access::can_use($context);
+        $showrumbos = $participant && !popup::is_popup_request($_SERVER);
 
-        // A student who has not completed the previous level gets no iframe and no launch: a message instead. The standard
-        // content below stays as it is; the gate only covers the Rumbos launch (see docs/LEVEL-PREREQUISITES.md).
-        $locked = false;
-        if ($showrumbos) {
+        // A student who has not completed the previous level gets a message instead of the map and of the list of
+        // activities, which are closed too (see docs/LEVEL-PREREQUISITES.md).
+        $data->levelclosed = false;
+        if ($participant) {
             $decision = level_gate::check($courseid, (int) $USER->id);
             if (!$decision->is_open()) {
                 $showrumbos = false;
-                $locked = true;
+                $data->levelclosed = true;
                 $this->export_level_message($data, $decision, $context);
             }
         }
 
         $data->showrumbos = $showrumbos;
         $data->courseid = $courseid;
-        $data->collapselist = ($showrumbos || $locked) && !$this->format->show_editor();
+        $data->collapselist = $showrumbos && !$this->format->show_editor();
         $editing = (bool) $PAGE->user_is_editing();
         $data->suggestediting = $showrumbos && access::should_suggest_editing($context, $editing);
 

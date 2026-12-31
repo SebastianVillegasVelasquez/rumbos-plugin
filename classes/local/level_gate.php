@@ -55,6 +55,30 @@ class level_gate {
     }
 
     /**
+     * Keeps the current user out of the activities of a level that is closed to them.
+     *
+     * It covers who the course page covers: with Rumbos off or for a visitor who is not a participant, core decides alone.
+     * Scripts of the command line (cron) act for nobody in particular and are left alone.
+     *
+     * @param int $courseid The level the activity belongs to.
+     * @throws \moodle_exception When the level is closed and the request cannot be redirected (AJAX and web services).
+     */
+    public static function protect_activity(int $courseid): void {
+        global $USER;
+
+        if ((CLI_SCRIPT && !PHPUNIT_TEST) || !config::is_level_gate_enabled() || !config::is_usable()) {
+            return;
+        }
+        if (!access::can_use(context_course::instance($courseid)) || self::check($courseid, (int) $USER->id)->is_open()) {
+            return;
+        }
+        if (AJAX_SCRIPT || WS_SERVER) {
+            throw new \moodle_exception('levellocked_title', 'format_rumbos');
+        }
+        redirect(new \moodle_url('/course/view.php', ['id' => $courseid]));
+    }
+
+    /**
      * Decides for a user in a course against a chain, whatever the switch says.
      *
      * The dry-run report uses this to show what would happen if the switch were on. The order matters: whether the course has

@@ -61,16 +61,19 @@ verified".**
   - a completion stays after the user is unenrolled from the previous level: still counts.
   - Moodle's "Reset course" with completion data removed: **not verified**; the student would be locked again.
 
-### 4. What else exposes level content (the Rumbos gate does not close these)
+### 4. What else exposes level content
 
-- The standard course view: the sections and activities below the map. They stay on the page, collapsed behind "View the activity list" as
-  they already were (the locked message does not remove them).
-- Direct activity URLs (`/mod/<name>/view.php?id=…`): governed by enrolment and the activity's own availability only.
-- The course index drawer, and the web service functions that list the course for an enrolled user (`format_rumbos_get_course_state`
-  returns the activity names and URLs the user can already see).
+Closed with the level since 0.9.14:
+
+- The standard course view: the sections and activities are not rendered below the message.
+- Direct activity URLs (`/mod/<name>/view.php?id=…`) and files: core tells the course format about every activity page
+  (`page_set_cm()`), and the format sends the student back to the course page. AJAX and web service calls get an error.
+
+Still open:
+
+- Names only: the course index drawer, and the web service functions that list the course for an enrolled user
+  (`format_rumbos_get_course_state` returns the activity names and URLs the user can already see).
 - A student who already launched keeps the Rumbos session of the backend: see "Short-lived assertions".
-
-Closing these needs a native Moodle restriction, which is a separate decision (see 5).
 
 ### 5. Does Moodle offer a cross-course prerequisite?
 
@@ -83,8 +86,8 @@ access. No enrolment plugin in core offers a completion prerequisite.
 A native route exists but needs glue: a custom profile field (for example "level") set when a course completes, plus an
 `availability_profile` condition on the activities, or enrolment into the next level only when the previous one completes. That
 closes the direct URLs too, at the price of more moving parts and a field to keep in sync. **Recommendation:** keep this design for the
-Rumbos launch (simplest, reads the source of truth directly, nothing to keep in sync) and decide separately whether the direct URLs
-must be closed.
+Rumbos launch (simplest, reads the source of truth directly, nothing to keep in sync). The direct URLs are closed by the format itself
+(see 4).
 
 ## Configuration
 
