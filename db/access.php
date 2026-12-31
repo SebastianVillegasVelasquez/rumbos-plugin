@@ -55,6 +55,17 @@ $capabilities = [
         ],
     ],
 
+    // Whether the user may give a student more time in the Rumbos exams, or an exam without listening if the site allows it.
+    'format/rumbos:manageaccommodations' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     // An exception for one student: opens a level without having completed the previous one (see the level prerequisites).
     // Nobody holds it by default. Staff never need it: editors and administrators are never blocked.
     'format/rumbos:skiplevelcheck' => [

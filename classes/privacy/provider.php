@@ -24,6 +24,7 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use format_rumbos\local\accommodation;
 use format_rumbos\local\flow_progress;
 use format_rumbos\local\map_tour;
 use format_rumbos\local\mirror\mirror_store;
@@ -32,14 +33,16 @@ use format_rumbos\local\result_store;
 /**
  * Privacy provider for the Rumbos course format.
  *
- * Moodle stores four kinds of personal data for the plugin, all of them in the course context: which step of a
+ * Moodle stores five kinds of personal data for the plugin, all of them in the course context: which step of a
  * welcome flow a user completed (table format_rumbos_flow); the results of check-in and final exams that the Rumbos
  * service reported (table format_rumbos_result, with the grade and the course completion those cause, which Moodle's
  * own privacy providers cover); and the audit of every result statement received (table format_rumbos_audit, which
- * holds the pseudonymous reference and the score, never a name, an email or a network address). None of this is sent
+ * holds the pseudonymous reference and the score, never a name, an email or a network address). None of these is sent
  * to the Rumbos service, which only receives what the launch assertion carries. The fourth is the native quiz mirror's
  * record of which native quiz attempt belongs to which Rumbos attempt (table format_rumbos_mirror_attempt); the quiz
  * attempt itself, with the answers and marks, is Moodle's own data and is exported and erased by mod_quiz's provider.
+ * The fifth is what a teacher granted a student for the exams (table format_rumbos_accommodation), which the launch
+ * assertion does carry.
  *
  * This declaration is a DRAFT that NEEDS LEGAL REVIEW: the retention of the results and of the audit is not decided,
  * and no channel exists to forward an erasure request to the Rumbos service.
@@ -115,6 +118,14 @@ class provider implements
             'passed' => 'privacy:metadata:format_rumbos_mirror_attempt:passed',
             'timefinished' => 'privacy:metadata:format_rumbos_mirror_attempt:timefinished',
         ], 'privacy:metadata:format_rumbos_mirror_attempt');
+        $collection->add_database_table(accommodation::TABLE, [
+            'courseid' => 'privacy:metadata:format_rumbos_accommodation:courseid',
+            'userid' => 'privacy:metadata:format_rumbos_accommodation:userid',
+            'extratime' => 'privacy:metadata:format_rumbos_accommodation:extratime',
+            'nolistening' => 'privacy:metadata:format_rumbos_accommodation:nolistening',
+            'usermodified' => 'privacy:metadata:format_rumbos_accommodation:usermodified',
+            'timemodified' => 'privacy:metadata:format_rumbos_accommodation:timemodified',
+        ], 'privacy:metadata:format_rumbos_accommodation');
         $collection->add_subsystem_link('core_completion', [], 'privacy:metadata:autocomplete');
 
         $collection->add_external_location_link('rumbos', [
@@ -122,6 +133,7 @@ class provider implements
             'uid' => 'privacy:metadata:rumbos:uid',
             'courseid' => 'privacy:metadata:rumbos:courseid',
             'role' => 'privacy:metadata:rumbos:role',
+            'accommodations' => 'privacy:metadata:rumbos:accommodations',
             'ipaddress' => 'privacy:metadata:rumbos:ipaddress',
             'practice' => 'privacy:metadata:rumbos:practice',
             'assessment' => 'privacy:metadata:rumbos:assessment',
@@ -169,6 +181,8 @@ class provider implements
                     SELECT courseid FROM {' . result_store::AUDIT . '} WHERE userid = :audituser
                      UNION
                     SELECT courseid FROM {' . mirror_store::ATTEMPTS . '} WHERE userid = :mirroruser
+                     UNION
+                    SELECT courseid FROM {' . accommodation::TABLE . '} WHERE userid = :accommodateduser
                 )',
             [
                 'contextlevel' => CONTEXT_COURSE,
@@ -176,6 +190,7 @@ class provider implements
                 'resultuser' => $userid,
                 'audituser' => $userid,
                 'mirroruser' => $userid,
+                'accommodateduser' => $userid,
             ]
         );
         return $contextlist;
@@ -212,6 +227,11 @@ class provider implements
             'SELECT userid FROM {' . mirror_store::ATTEMPTS . '} WHERE courseid = :courseid',
             $params
         );
+        $userlist->add_from_sql(
+            'userid',
+            'SELECT userid FROM {' . accommodation::TABLE . '} WHERE courseid = :courseid',
+            $params
+        );
     }
 
     /**
@@ -244,6 +264,18 @@ class provider implements
                 writer::with_context($context)->export_data(
                     [get_string('privacy:path:flow', 'format_rumbos')],
                     (object) ['steps' => $steps]
+                );
+            }
+
+            $row = $DB->get_record(accommodation::TABLE, $where);
+            if ($row) {
+                writer::with_context($context)->export_data(
+                    [get_string('privacy:path:accommodations', 'format_rumbos')],
+                    (object) [
+                        'extratime' => (int) $row->extratime,
+                        'nolistening' => transform::yesno((bool) $row->nolistening),
+                        'timemodified' => transform::datetime((int) $row->timemodified),
+                    ]
                 );
             }
 
@@ -315,6 +347,7 @@ class provider implements
     public static function delete_data_for_all_users_in_context(\context $context) {
         if ($context instanceof context_course) {
             flow_progress::delete_for_course($context->instanceid);
+            accommodation::delete_for_course($context->instanceid);
             result_store::erase_course($context->instanceid);
             mirror_store::erase_course($context->instanceid);
         }
@@ -339,6 +372,7 @@ class provider implements
             ['courseid' => $context->instanceid] + $inparams
         );
         foreach ($userlist->get_userids() as $userid) {
+            accommodation::delete_for_user((int) $userid, $context->instanceid);
             mirror_store::erase_user((int) $userid, $context->instanceid);
             result_store::erase_user((int) $userid, $context->instanceid);
         }
@@ -355,6 +389,7 @@ class provider implements
         foreach ($contextlist->get_contexts() as $context) {
             if ($context instanceof context_course) {
                 flow_progress::delete_for_user($userid, $context->instanceid);
+                accommodation::delete_for_user($userid, $context->instanceid);
                 mirror_store::erase_user($userid, $context->instanceid);
                 result_store::erase_user($userid, $context->instanceid);
             }

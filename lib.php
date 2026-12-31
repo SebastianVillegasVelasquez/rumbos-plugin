@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/course/format/lib.php');
 
+use format_rumbos\local\accommodation;
 use format_rumbos\local\flow_config;
 use format_rumbos\local\level_gate;
 use format_rumbos\local\map_size;
@@ -223,4 +224,28 @@ class format_rumbos extends core_courseformat\base {
     public function page_title(): string {
         return get_string('sectionoutline');
     }
+}
+
+/**
+ * Adds "Exam accommodations" to the menu of a Rumbos course, for who may grant them.
+ *
+ * @param navigation_node $navigation The course's node.
+ * @param stdClass $course
+ * @param \core\context\course $context
+ */
+function format_rumbos_extend_navigation_course(
+    navigation_node $navigation,
+    stdClass $course,
+    \core\context\course $context
+): void {
+    if ($course->format !== 'rumbos' || !has_capability(accommodation::CAPABILITY, $context)) {
+        return;
+    }
+    $navigation->add(
+        get_string('accommodations', 'format_rumbos'),
+        new moodle_url('/course/format/rumbos/accommodations.php', ['id' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'format_rumbos_accommodations'
+    );
 }

@@ -57,7 +57,8 @@ class launch_assertion {
      * Signs an assertion for a user in a course.
      *
      * Claims: iss, aud, sub (pseudonym), course, role, iat, exp, jti, and, only when the site setting
-     * "launchuid" is on, uid (the Moodle user id, an integer, so the service can ask Moodle about this user).
+     * "launchuid" is on, uid (the Moodle user id, an integer, so the service can ask Moodle about this user). A student
+     * who was granted exam accommodations has them too ({@see accommodation::claims()}).
      * No name, email or any other personal data is included.
      *
      * @param int $courseid
@@ -83,6 +84,10 @@ class launch_assertion {
 
         if (config::sends_moodle_userid()) {
             $claims['uid'] = $userid;
+        }
+
+        if (!$iseditor) {
+            $claims += accommodation::claims($courseid, $userid);
         }
 
         $token = JWT::encode($claims, key_manager::get_private_key(), self::ALGORITHM, key_manager::get_kid());
