@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.14
+
+- Level prerequisites: a closed level closes its activities too. The course page no longer lists them, and their direct addresses
+  send the student back to the course page, which says which level to complete first.
+- The button of that message is readable on themes that darken the links of an alert.
+
 ## 0.9.13
 
 - Automatic height: where the window limits the height, the map is up to 8% wider than its proportions, to use some of the free room at
