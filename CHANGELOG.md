@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.12
+
+- Full screen: the exit is a bare X with no box around it. It takes the same place and the same 44 px to press.
+
 ## 0.9.11
 
 - Each activity of the course state says `started: true` when the student has been in it and has not completed it, so the app can

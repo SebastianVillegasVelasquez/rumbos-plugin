@@ -145,7 +145,7 @@ body.format-rumbos-fullscreen-open #pctur-acc-bar {
 
 /*
  * The exit of the full screen mode: it floats over the app's top-right corner, so the map takes the whole height.
- * The app keeps the 64 x 64 px of that corner free. It looks like the app's own menu button.
+ * The app keeps the 64 x 64 px of that corner free. It is a bare X: its light edge keeps it in sight over any map.
  */
 .format-rumbos-container .format-rumbos-frame-wrap.format-rumbos-fullscreen {
     background: #f4f1ea;
@@ -166,10 +166,10 @@ body.format-rumbos-fullscreen-open #pctur-acc-bar {
     height: 44px;
     margin: 0;
     padding: 0;
-    border: 2px solid #12284a;
-    border-radius: 14px;
+    border: 0;
+    border-radius: 50%;
     color: #12284a;
-    background: #fff;
+    background: transparent;
     cursor: pointer;
 }
 
@@ -178,7 +178,7 @@ body.format-rumbos-fullscreen-open #pctur-acc-bar {
 }
 
 .format-rumbos-exit:hover {
-    background: #ffedb8;
+    color: #0b57d0;
 }
 
 .format-rumbos-exit:focus-visible {
@@ -188,6 +188,10 @@ body.format-rumbos-fullscreen-open #pctur-acc-bar {
 
 .format-rumbos-exit-icon {
     flex: none;
+}
+
+.format-rumbos-exit-edge {
+    stroke: #fff;
 }
 
 /*
