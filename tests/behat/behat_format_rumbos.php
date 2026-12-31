@@ -439,7 +439,7 @@ JS
     }
 
     /**
-     * Checks the host contract: a 64 x 64 CSS px exit control in the top-right corner of the viewport, above the app.
+     * Checks the host contract: an exit control inside the 64 x 64 CSS px of the top-right corner, above the app.
      *
      * @Then /^the Rumbos exit control should own the top-right corner of the screen$/
      */
@@ -449,7 +449,7 @@ JS
                 var button = document.querySelector('[data-action="rumbos-exit-fullscreen"]');
                 var rect = button.getBoundingClientRect();
                 var width = document.documentElement.clientWidth;
-                var points = [[width - 4, 4], [width - 60, 60], [width - 32, 32]];
+                var points = [[width - 12, 30], [width - 48, 30], [width - 30, 30]];
                 var hit = [];
                 var above = points.every(function(point) {
                     var element = document.elementFromPoint(point[0], point[1]);
@@ -461,9 +461,9 @@ JS
             })();
 JS
         );
-        if ($result !== '64|64|0|0|1|Exit full screen') {
+        if ($result !== '44|44|8|8|1|Exit full screen') {
             throw new \Behat\Mink\Exception\ExpectationException(
-                'Expected the exit control to be 64x64 at the top-right corner, above the app and labelled; got ' . $result,
+                'Expected the exit control to be 44x44, 8 px from the top-right corner, above the app and labelled; got ' . $result,
                 $this->getSession()->getDriver()
             );
         }

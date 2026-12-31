@@ -639,10 +639,11 @@ Troubleshooting is in the README, under "The video's full screen button does not
 
 ### Reserved area
 
-While the mode is on (`host-fullscreen { on: true }`) the host shows an exit control, labelled
-"Exit full screen", in a bar of its own **above the app's frame**. It is reachable with the
-keyboard and works even if the app is frozen. It covers no part of the app, so the app reserves
-nothing for it (hosts up to 0.9.1 laid a 64 x 64 CSS px control over the top-right corner).
+While the mode is on (`host-fullscreen { on: true }`) the host shows an exit control, named
+"Exit full screen": a 44 x 44 CSS px icon button that floats **over the app**, 8 px from the top and
+the right edge. The app takes the whole window and keeps the **top-right 64 x 64 CSS px** free of
+anything the user reads or presses. The control is reachable with the keyboard and works even if the
+app is frozen (hosts 0.9.2 to 0.9.9 put it in a bar of its own above the app).
 
 The app must hide its own fullscreen toggle until the mode ends (`host-fullscreen { on: false }`).
 

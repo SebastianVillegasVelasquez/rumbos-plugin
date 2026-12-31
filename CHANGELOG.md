@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10
+
+- Full screen: the bar above the map is gone and the map takes the whole height. The exit is a button that floats over the
+  top-right corner. It needs an app that keeps that corner free in its exams; with an older one the button can cover the clock.
+
 ## 0.9.9
 
 - Automatic height: the map is never taller than the window. In a low window it gets narrower, keeping its proportions, so the

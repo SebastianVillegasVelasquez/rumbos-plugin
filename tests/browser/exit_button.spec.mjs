@@ -1,4 +1,4 @@
-// The labelled exit of the full screen mode sits in a bar of its own: it never covers the app.
+// The exit of the full screen mode floats over the app's top-right corner: the app takes the whole height.
 import {readFileSync} from 'node:fs';
 import {expect, test} from '@playwright/test';
 
@@ -8,20 +8,16 @@ const button = template.match(/<button type="button"\s+class="format-rumbos-exit
     .replace(/\{\{#str\}\} exitfullscreen, format_rumbos \{\{\/str\}\}/g, 'Salir del modo de pantalla completa')
     .replace(/\s+hidden>/, '>');
 
-for (const [width, height] of [[360, 740], [1366, 768]]) {
-    test(`the exit button does not overlap the app at ${width}x${height}`, async({page}) => {
+for (const [width, height] of [[360, 640], [1536, 560], [1920, 1080]]) {
+    test(`the exit floats in the corner and the app fills the window at ${width}x${height}`, async({page}) => {
         await page.setViewportSize({width, height});
         await page.setContent(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><style>${css}</style><div class="format-rumbos-container">
             <div class="format-rumbos-frame-wrap format-rumbos-fullscreen">${button}
             <iframe class="format-rumbos-frame"></iframe></div></div>`);
         const exit = page.getByRole('button', {name: 'Salir del modo de pantalla completa'});
-        await expect(exit).toContainText('Salir del modo de pantalla completa');
-        const bar = await exit.boundingBox();
-        const frame = await page.locator('iframe').boundingBox();
-        expect(bar.height).toBeGreaterThanOrEqual(44);
-        expect(bar.x + bar.width).toBeLessThanOrEqual(width);
-        expect(frame.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-        expect(frame.y + frame.height).toBeLessThanOrEqual(height);
-        expect(frame.width).toBe(width);
+        expect(await exit.boundingBox()).toEqual({x: width - 52, y: 8, width: 44, height: 44});
+        expect(await page.locator('iframe').boundingBox()).toEqual({x: 0, y: 0, width, height});
+        // Over the frame, not under it.
+        await exit.click({trial: true});
     });
 }

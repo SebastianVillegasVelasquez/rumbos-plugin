@@ -71,8 +71,8 @@ which a web server can keep for up to an hour after another one changed the data
 ### Full screen
 
 The app can ask for full screen. It is a CSS overlay over the whole viewport, plus the
-browser's own full screen where it exists (a refusal changes nothing). **While it is on, a labelled
-**Exit full screen** button sits in a bar of its own above the app: it covers nothing, works
+browser's own full screen where it exists (a refusal changes nothing). **While it is on, an
+**Exit full screen** button floats over the top-right corner of the app, which takes the whole window. It works
 from the keyboard, and works even if the app is frozen. The app hides its own fullscreen toggle
 until the mode ends.
 Escape also exits when the focus is on the Moodle page. The app must keep that corner free of
