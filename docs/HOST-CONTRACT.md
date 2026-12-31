@@ -2,8 +2,8 @@
 
 What the Moodle page (the host) and the Rumbos app, which runs in an iframe, say to each
 other, and what each side may rely on. The app side is implemented in the Rumbos frontend
-against this document. This is **contract v5.18**: everything from v5 to v5.17 is unchanged
-and v5.18 only adds to it.
+against this document. This is **contract v5.19**: everything from v5 to v5.18 is unchanged
+and v5.19 only adds to it.
 
 All messages are `window.postMessage` objects with `v: 1`. The host ignores any message
 that does not come from the configured app origin **and** from the iframe's own window,
@@ -511,6 +511,10 @@ An activity also carries `completedElsewhere: true` (**v5.17**, additive, absent
 shared activities (setting `sharedactivities`: ID numbers that mean the same content in every course, `U0M1S` by default)
 and the user completed the activity with the same module type and ID number in **another** course. `completion` is still the
 state in this course, so it can be `incomplete` at the same time. Nothing says which course it was.
+
+An `incomplete` activity also carries `started: true` (**v5.19**, additive, absent otherwise) when the user has already been
+in it: a SCORM with an attempt, or an activity whose view Moodle records (those with the "view the activity" condition).
+Its absence does not prove the user never opened it.
 
 The state is read afresh each time (see [the refresh policy](#refresh-policy)): the host
 never serves it from Moodle's completion cache.
