@@ -14,7 +14,8 @@
  * In "auto" mode the area is as tall as the proportions of the displayed level need for its width: until the
  * app has reported them (--format-rumbos-auto-height, set by the host module) the room is reserved with a
  * 16 / 9 box, within the same limits. It is never taller than the window has room for under a sticky header
- * (--format-rumbos-room): there it gets narrower instead, so the whole level is in sight. Small screens use
+ * (--format-rumbos-room): there it gets narrower instead, so the whole level is in sight, but up to 8% wider
+ * than its proportions (--format-rumbos-widening): the app draws the map that much wider. Small screens use
  * the percentage of the viewport instead, so a strip of normal page remains below the frame to scroll with (an
  * iframe that fills the whole viewport traps touch scroll).
  */
@@ -25,6 +26,7 @@
     --format-rumbos-max: 1600px;
     --format-rumbos-vh: 1vh;
     --format-rumbos-ratio: 16 / 9;
+    --format-rumbos-widening: 1.08;
     --format-rumbos-room: max(var(--format-rumbos-min), calc(100 * var(--format-rumbos-vh) - 5rem));
 }
 
@@ -51,7 +53,7 @@
 .format-rumbos-container[data-heightmode="auto"] .format-rumbos-frame-wrap {
     height: var(--format-rumbos-auto-height, auto);
     min-height: var(--format-rumbos-min);
-    max-width: calc(var(--format-rumbos-room) * var(--format-rumbos-ratio));
+    max-width: calc(var(--format-rumbos-room) * var(--format-rumbos-ratio) * var(--format-rumbos-widening));
     max-height: min(var(--format-rumbos-max), var(--format-rumbos-room));
     margin-inline: auto;
     aspect-ratio: var(--format-rumbos-ratio);
