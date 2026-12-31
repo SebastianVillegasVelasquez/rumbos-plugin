@@ -111,6 +111,11 @@ class get_course_state extends external_api {
                     'The user completed the same shared activity in another course; absent otherwise',
                     VALUE_OPTIONAL
                 ),
+                'started' => new external_value(
+                    PARAM_BOOL,
+                    'The user has been in an activity that is still incomplete; absent otherwise',
+                    VALUE_OPTIONAL
+                ),
             ])),
             'unavailableCmids' => new external_multiple_structure(
                 new external_value(PARAM_INT, 'Course module id the user cannot see')

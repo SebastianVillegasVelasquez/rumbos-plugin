@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.11
+
+- Each activity of the course state says `started: true` when the student has been in it and has not completed it, so the app can
+  offer "Continue" instead of "Start". Contract v5.19, additive.
+
 ## 0.9.10
 
 - Full screen: the bar above the map is gone and the map takes the whole height. The exit is a button that floats over the

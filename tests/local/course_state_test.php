@@ -517,6 +517,39 @@ final class course_state_test extends \advanced_testcase {
     }
 
     /**
+     * An activity the user has been in and not completed says so; nobody else's visit counts.
+     */
+    public function test_a_started_activity_says_so_until_it_is_complete(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $student, $teacher] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $manual = ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL];
+        $played = $gen->create_module('scorm', $manual);
+        $untouched = $gen->create_module('scorm', $manual);
+        $DB->insert_record('scorm_attempt', ['userid' => $student->id, 'scormid' => $played->id, 'attempt' => 1]);
+        $DB->insert_record('scorm_attempt', ['userid' => $teacher->id, 'scormid' => $untouched->id, 'attempt' => 1]);
+        // Seen, and still waiting for its grade.
+        $page = $gen->create_module('page', $manual);
+        $DB->insert_record('course_modules_viewed', [
+            'coursemoduleid' => $page->cmid, 'userid' => $student->id, 'timecreated' => time(),
+        ]);
+
+        $state = course_state::for_user($course->id, $student->id);
+        $this->assertTrue($this->activity($state, (int) $played->cmid)['started']);
+        $this->assertTrue($this->activity($state, (int) $page->cmid)['started']);
+        $this->assertArrayNotHasKey('started', $this->activity($state, (int) $untouched->cmid));
+
+        $DB->insert_record('course_modules_completion', [
+            'coursemoduleid' => $played->cmid, 'userid' => $student->id,
+            'completionstate' => COMPLETION_COMPLETE, 'timemodified' => time(),
+        ]);
+        $state = course_state::for_user($course->id, $student->id);
+        $this->assertArrayNotHasKey('started', $this->activity($state, (int) $played->cmid));
+    }
+
+    /**
      * Sections the user cannot see are not listed.
      */
     public function test_hidden_sections_are_not_listed_for_students(): void {

@@ -51,6 +51,7 @@ class course_state {
         $context = context_course::instance($courseid);
 
         $elsewhere = shared_activity::completed_elsewhere($modinfo, $userid);
+        $started = self::started($courseid, $userid);
 
         $activities = [];
         $unavailable = [];
@@ -66,6 +67,10 @@ class course_state {
                 if (isset($elsewhere[(int) $cm->id])) {
                     // Contract v5.17: sent only when true.
                     $activity['completedElsewhere'] = true;
+                }
+                if ($activity['completion'] === 'incomplete' && isset($started[(int) $cm->id])) {
+                    // Contract v5.19: sent only when true.
+                    $activity['started'] = true;
                 }
                 $activities[] = $activity;
             }
@@ -99,6 +104,35 @@ class course_state {
      */
     private static function forget_cached_completion(int $courseid, int $userid): void {
         \cache::make('core', 'completion')->delete($userid . '_' . $courseid);
+    }
+
+    /**
+     * The activities of a course the user has already been in: a SCORM with an attempt, or any activity
+     * whose view Moodle records (only those with the "view the activity" condition).
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @return array Course module ids as keys.
+     */
+    private static function started(int $courseid, int $userid): array {
+        global $DB;
+
+        if (isguestuser($userid)) {
+            return [];
+        }
+        return $DB->get_records_sql_menu(
+            "SELECT cm.id, 1 AS started
+               FROM {course_modules} cm
+              WHERE cm.course = :courseid
+                    AND (EXISTS (SELECT 1
+                                   FROM {course_modules_viewed} v
+                                  WHERE v.coursemoduleid = cm.id AND v.userid = :viewer)
+                         OR EXISTS (SELECT 1
+                                      FROM {scorm_attempt} a
+                                      JOIN {modules} m ON m.name = 'scorm'
+                                     WHERE m.id = cm.module AND a.scormid = cm.instance AND a.userid = :learner))",
+            ['courseid' => $courseid, 'viewer' => $userid, 'learner' => $userid]
+        );
     }
 
     /**
