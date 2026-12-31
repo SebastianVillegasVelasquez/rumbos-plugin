@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.13
+
+- Automatic height: where the window limits the height, the map is up to 8% wider than its proportions, to use some of the free room at
+  its sides. It is as tall as before. It needs an app that draws the map that much wider; an older one leaves a thin strip at each side.
+
 ## 0.9.12
 
 - Full screen: the exit is a bare X with no box around it. It takes the same place and the same 44 px to press.
