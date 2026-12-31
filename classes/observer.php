@@ -18,12 +18,13 @@ namespace format_rumbos;
 
 use core\event\course_deleted;
 use core\event\user_deleted;
+use format_rumbos\local\accommodation;
 use format_rumbos\local\flow_progress;
 use format_rumbos\local\mirror\mirror_store;
 use format_rumbos\local\result_store;
 
 /**
- * Event observers: the flow progress goes when its course or its user goes.
+ * Event observers: what the plugin keeps goes when its course or its user goes.
  *
  * @package    format_rumbos
  * @copyright  2026 OBJ Digital
@@ -37,6 +38,7 @@ class observer {
      */
     public static function course_deleted(course_deleted $event): void {
         flow_progress::delete_for_course((int) $event->objectid);
+        accommodation::delete_for_course((int) $event->objectid);
         result_store::erase_course((int) $event->objectid);
         mirror_store::erase_course((int) $event->objectid);
     }
@@ -48,6 +50,7 @@ class observer {
      */
     public static function user_deleted(user_deleted $event): void {
         flow_progress::delete_for_user((int) $event->objectid);
+        accommodation::delete_for_user((int) $event->objectid);
         result_store::erase_user((int) $event->objectid);
         mirror_store::erase_user((int) $event->objectid);
     }

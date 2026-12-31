@@ -89,6 +89,13 @@ if ($ADMIN->fulltree) {
     ));
 
     $settings->add(new admin_setting_configcheckbox(
+        'format_rumbos/allownolistening',
+        new lang_string('allownolistening', 'format_rumbos'),
+        new lang_string('allownolistening_desc', 'format_rumbos'),
+        0
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
         'format_rumbos/autocompletecontent',
         new lang_string('autocompletecontent', 'format_rumbos'),
         new lang_string('autocompletecontent_desc', 'format_rumbos'),

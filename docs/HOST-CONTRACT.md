@@ -465,6 +465,13 @@ A service that does not read `uid` ignores it. The app never sees the claim as s
 The service must accept the claim before a site turns it on (deploy order: service first). Why it exists and how it is
 used: [FINAL-EXAM-GATE.md](FINAL-EXAM-GATE.md).
 
+### `exam_extra_time` and `exam_no_listening` in the launch assertion (additive, optional)
+
+What a teacher granted this student for the exams of the course: `exam_extra_time` is a JSON integer, the percent of more time (25,
+50 or 100), and `exam_no_listening` is `true` for an exam without the listening section. Each is present only when granted, the second
+only while the site setting `allownolistening` is on, and never for an editor. A service that does not read them ignores them, and the
+exam is the ordinary one. The app never sees them. They apply to the next exam that starts after the course page is opened again.
+
 ### `courseName` in `rumbos:host-init` (v5.6)
 
 `courseName` is the course full name as the user sees it, as **plain text**: the site's string

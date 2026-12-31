@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use format_rumbos\local\accommodation;
 use format_rumbos\local\flow_progress;
 use format_rumbos\local\mirror\attempt_data;
 use format_rumbos\local\mirror\exam;
@@ -70,7 +71,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     public function test_metadata_declares_the_table_and_the_external_location(): void {
         $items = provider::get_metadata(new collection('format_rumbos'))->get_collection();
 
-        $this->assertCount(7, $items);
+        $this->assertCount(8, $items);
         $strings = get_string_manager();
 
         $table = $items[0];
@@ -108,17 +109,24 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             array_keys($mirror->get_privacy_fields())
         );
 
+        $granted = $items[4];
+        $this->assertSame('format_rumbos_accommodation', $granted->get_name());
+        $this->assertEqualsCanonicalizing(
+            ['courseid', 'userid', 'extratime', 'nolistening', 'usermodified', 'timemodified'],
+            array_keys($granted->get_privacy_fields())
+        );
+
         // Auto-completion writes Moodle's own completion data: declared, and marked for legal review.
-        $completion = $items[4];
+        $completion = $items[5];
         $this->assertInstanceOf(\core_privacy\local\metadata\types\subsystem_link::class, $completion);
         $this->assertSame('core_completion', $completion->get_name());
         $this->assertStringContainsString('NEEDS LEGAL REVIEW', get_string('privacy:metadata:autocomplete', 'format_rumbos'));
 
-        $location = $items[5];
+        $location = $items[6];
         $this->assertInstanceOf(\core_privacy\local\metadata\types\external_location::class, $location);
         $this->assertSame('rumbos', $location->get_name());
         $this->assertEqualsCanonicalizing(
-            ['userid', 'uid', 'courseid', 'role', 'ipaddress', 'practice', 'assessment', 'progress'],
+            ['userid', 'uid', 'courseid', 'role', 'accommodations', 'ipaddress', 'practice', 'assessment', 'progress'],
             array_keys($location->get_privacy_fields())
         );
         $this->assertTrue($strings->string_exists($location->get_summary(), 'format_rumbos'));
@@ -130,7 +138,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             $this->assertStringContainsString('NEEDS LEGAL REVIEW', get_string('privacy:metadata:' . $name, 'format_rumbos'));
         }
 
-        $tour = $items[6];
+        $tour = $items[7];
         $this->assertInstanceOf(\core_privacy\local\metadata\types\user_preference::class, $tour);
         $this->assertSame('format_rumbos_map_tour', $tour->get_name());
         $this->assertTrue($strings->string_exists($tour->get_summary(), 'format_rumbos'));
@@ -527,5 +535,22 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame(0, $DB->count_records(mirror_store::ATTEMPTS, ['courseid' => $course1->id]));
         $this->assertSame(0, $DB->count_records(mirror_store::QUIZZES, ['courseid' => $course1->id]));
         $this->assertSame(0, $DB->count_records(mirror_store::ITEMS));
+    }
+
+    /**
+     * What a teacher granted a student is exported, and erased with them.
+     */
+    public function test_the_accommodations_are_exported_and_erased(): void {
+        global $DB;
+        [$user, $other, $course] = $this->build();
+        $this->setAdminUser();
+        accommodation::set($course->id, $user->id, 50, true);
+        accommodation::set($course->id, $other->id, 25, false);
+        $context = \core\context\course::instance($course->id);
+        $this->export_context_data_for_user($user->id, $context, 'format_rumbos');
+        $data = writer::with_context($context)->get_data([get_string('privacy:path:accommodations', 'format_rumbos')]);
+        $this->assertSame(50, $data->extratime);
+        provider::delete_data_for_user(new approved_contextlist($user, 'format_rumbos', [$context->id]));
+        $this->assertSame([(int) $other->id], array_map('intval', $DB->get_fieldset(accommodation::TABLE, 'userid')));
     }
 }
