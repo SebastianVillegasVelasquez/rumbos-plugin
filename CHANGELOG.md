@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.15
+
+- Exam accommodations: a teacher can give one student 25%, 50% or 100% more time in the Rumbos exams, from "Exam accommodations" in the
+  course menu. If the site allows it (a new setting, off by default), also an exam without the listening section. They apply to the
+  next exam the student starts. It needs a service that reads the two new claims; an older one ignores them. Nobody has one until it
+  is granted.
+
 ## 0.9.14
 
 - Level prerequisites: a closed level closes its activities too. The course page no longer lists them, and their direct addresses
