@@ -296,10 +296,11 @@ export const parseAppMessage = (event, {appOrigin, frameWindow}) => {
  * The text size and contrast the site's accessibility menu shows.
  *
  * @param {{fontScale: number, contrast: boolean}} prefs
+ * @param {boolean} [hostBar] Whether the site's own bar stays in sight in full screen, so the app draws none.
  * @returns {Object}
  */
-export const hostDisplayPrefs = ({fontScale, contrast}) =>
-    ({type: MESSAGE.HOST_DISPLAY_PREFS, v: PROTOCOL_VERSION, fontScale, contrast});
+export const hostDisplayPrefs = ({fontScale, contrast}, hostBar = false) =>
+    ({type: MESSAGE.HOST_DISPLAY_PREFS, v: PROTOCOL_VERSION, fontScale, contrast, ...(hostBar && {hostBar: true})});
 
 /**
  * The host-init message.
