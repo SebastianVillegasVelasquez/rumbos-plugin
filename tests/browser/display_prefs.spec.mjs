@@ -4,6 +4,35 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../../amd/src/display_prefs.js', import.meta.url), 'utf8')
     .replaceAll('export const', 'const');
 
+test('an open page that carries the theme follows the changes too', async({page}) => {
+    await page.setContent(`<button id="pctur-btn-contrast"></button>
+        <iframe srcdoc="<button id='pctur-btn-contrast'></button><p>activity</p>"></iframe>`);
+    await page.addScriptTag({content: `${source}
+        createDisplayPrefs({doc: document, onChange: () => {}});`});
+    const activity = page.frameLocator('iframe');
+    await expect(activity.locator('p')).toHaveText('activity');
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '120%';
+        document.body.classList.add('pctur-contrast-mode');
+    });
+    await expect(activity.locator('html')).toHaveAttribute('style', /font-size: 120%/);
+    await expect(activity.locator('body')).toHaveClass(/pctur-contrast-mode/);
+});
+
+test('a SCORM package is left to the theme, which already scales it', async({page}) => {
+    await page.route('**/mod/scorm/player.php', (route) => route.fulfill({contentType: 'text/html', body: '<p>package</p>'}));
+    await page.goto('/harness/activity.html');
+    await page.evaluate(() => {
+        document.body.innerHTML = '<button id="pctur-btn-contrast"></button><iframe src="/mod/scorm/player.php"></iframe>';
+        document.documentElement.style.fontSize = '120%';
+    });
+    const packagePage = page.frameLocator('iframe');
+    await expect(packagePage.locator('p')).toHaveText('package');
+    await page.addScriptTag({content: `${source}
+        createDisplayPrefs({doc: document, onChange: () => {}});`});
+    await expect(packagePage.locator('html')).toHaveCSS('zoom', '1');
+});
+
 test('the theme menu reaches nested activity frames and follows its changes', async ({page}) => {
     await page.setContent(`<button id="pctur-btn-contrast"></button>
         <iframe srcdoc="<p>activity</p><iframe srcdoc='<p>package</p>'></iframe>"></iframe>`);
